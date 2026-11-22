@@ -32,6 +32,18 @@ Keep the Vercel project root at the repository root. The included `vercel.json` 
 
 After Render creates the service, check its actual hostname. If it is not `cashback-api.onrender.com`, update the `/api/:path*` rewrite destination in `vercel.json` to the actual Render URL, then redeploy Vercel.
 
+## Netlify frontend
+
+The included `netlify.toml` configures the existing Vite frontend for Netlify. Connect the Git repository with the repository root as the base directory. Netlify reads the build and publish settings from that file.
+
+- Build command: `pnpm --filter @workspace/cashback-app run build`
+- Publish directory: `artifacts/cashback-app/dist/public`
+- Node.js: `24`
+- Start command: none; Netlify serves the generated static files.
+- API proxy: `/api/*` is forwarded to `https://cashback-nikh.onrender.com/api/*`, keeping browser requests and session cookies same-origin.
+
+If the Render service hostname changes, update the API proxy destination in `netlify.toml` before redeploying. Keep the Render API and its Neon connection configured separately; do not put database credentials in Netlify's frontend environment.
+
 ## Local commands
 
 Run the API against the development Neon database:
@@ -52,6 +64,12 @@ Build the services separately:
 pnpm install --frozen-lockfile
 pnpm --filter @workspace/api-server run build
 PORT=3000 BASE_PATH=/ pnpm --filter @workspace/cashback-app run build
+```
+
+Preview the built frontend locally:
+
+```sh
+PORT=4173 BASE_PATH=/ pnpm --filter @workspace/cashback-app run serve
 ```
 
 ## Image storage
