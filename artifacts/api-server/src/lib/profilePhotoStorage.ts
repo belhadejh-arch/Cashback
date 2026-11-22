@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { Readable } from "node:stream";
 import { Storage, type File } from "@google-cloud/storage";
 import { createRenderDiskUploadUrl, getRenderDiskObjectFile } from "./renderDiskStorage";
+import { createNetlifyBlobUploadUrl, getNetlifyBlobObjectFile } from "./netlifyBlobStorage";
 
 const SIDECAR = "http://127.0.0.1:1106";
 export type PrivateMediaFile = {
@@ -63,6 +64,9 @@ function createUploadUrl(
   contentType: string,
   size: number,
 ): Promise<string> {
+  if (process.env.APP_STORAGE_DRIVER === "netlify-blobs") {
+    return createNetlifyBlobUploadUrl(uploaderUid, objectName, contentType, size);
+  }
   if (process.env.APP_STORAGE_DRIVER === "render-disk") {
     return Promise.resolve(createRenderDiskUploadUrl(uploaderUid, objectName, contentType, size));
   }
@@ -113,6 +117,9 @@ export async function createMerchantAssetUpload(
 
 export async function getProfilePhotoFile(objectPath: string): Promise<PrivateMediaFile> {
   if (!objectPath.startsWith("/objects/")) throw new Error("Invalid object path");
+  if (process.env.APP_STORAGE_DRIVER === "netlify-blobs") {
+    return getNetlifyBlobObjectFile(objectPath);
+  }
   if (process.env.APP_STORAGE_DRIVER === "render-disk") {
     return getRenderDiskObjectFile(objectPath);
   }

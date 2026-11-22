@@ -1,5 +1,5 @@
 [build]
-command = "pnpm --filter @workspace/cashback-app run build"
+command = "pnpm --filter @workspace/api-server run build:netlify && pnpm --filter @workspace/cashback-app run build"
 publish = "artifacts/cashback-app/dist/public"
 
 [build.environment]
@@ -7,9 +7,14 @@ NODE_VERSION = "24"
 PORT = "3000"
 BASE_PATH = "/"
 
+[functions]
+directory = "artifacts/api-server/dist/netlify"
+node_bundler = "esbuild"
+external_node_modules = ["@google-cloud/storage", "pg", "pino", "pino-http"]
+
 [[redirects]]
 from = "/api/*"
-to = "https://cashback-nikh.onrender.com/api/:splat"
+to = "/.netlify/functions/cashback/:splat"
 status = 200
 force = true
 

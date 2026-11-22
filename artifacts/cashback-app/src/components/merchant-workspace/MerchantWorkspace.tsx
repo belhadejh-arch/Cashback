@@ -8,6 +8,7 @@ import {
   useMarkCashbackNotificationsRead,
 } from '@workspace/api-client-react';
 import { notificationCopy } from '@/components/notifications/notification-copy';
+import { prepareUploadImage } from '@/lib/upload-image';
 import {
   Activity, ArrowDownToLine, ArrowLeftRight, ArrowUpRight, BadgeDollarSign,
   Bell, Check, ChevronLeft, ChevronRight, CircleDollarSign, Download,
@@ -430,8 +431,9 @@ export function MerchantWorkspace(props: MerchantWorkspaceProps) {
   const doUpload = async (file: File, asset: 'logo'|'cover'|'topup-proof') => {
     const allowed = ['image/jpeg','image/png','image/webp'];
     if (!allowed.includes(file.type) || file.size > 5 * 1024 * 1024 || file.size < 1) throw new Error(t.invalidImage);
-    const result = await assetUpload.mutateAsync({ data:{ asset, contentType:file.type as 'image/jpeg'|'image/png'|'image/webp', size:file.size } });
-    const response = await fetch(result.uploadURL, { method:'PUT', headers:{ 'Content-Type':file.type }, body:file });
+    const image = await prepareUploadImage(file);
+    const result = await assetUpload.mutateAsync({ data:{ asset, contentType:image.type as 'image/jpeg'|'image/png'|'image/webp', size:image.size } });
+    const response = await fetch(result.uploadURL, { method:'PUT', headers:{ 'Content-Type':image.type }, body:image });
     if (!response.ok) throw new Error(t.uploadError);
     return result;
   };

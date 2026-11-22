@@ -19,7 +19,8 @@ if (!neonDatabaseUrl) {
 
 export const pool = new Pool({
   connectionString: neonDatabaseUrl,
-  max: 10,
+  max: process.env.CASHBACK_RUNTIME === "netlify" ? 2 : 10,
+  allowExitOnIdle: process.env.CASHBACK_RUNTIME === "netlify",
   idleTimeoutMillis: 30_000,
   connectionTimeoutMillis: 10_000,
 });

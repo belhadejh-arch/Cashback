@@ -62,6 +62,7 @@ import {
   readProfilePhoto,
 } from "../lib/profilePhotoStorage";
 import { receiveRenderDiskUpload } from "../lib/renderDiskStorage";
+import { receiveNetlifyBlobUpload } from "../lib/netlifyBlobStorage";
 import { calculateCommissionAmounts } from "../lib/commission-ledger";
 import { addCashbackNotification } from "../lib/cashback-notifications";
 
@@ -314,7 +315,9 @@ router.use(async (req, res, next: NextFunction) => {
 router.put("/cashback/storage/uploads/:token", async (req, res) => {
   try {
     const profile = (req as unknown as AuthenticatedRequest).cashbackProfile;
-    const result = await receiveRenderDiskUpload(
+    const receiveUpload = process.env.APP_STORAGE_DRIVER === "netlify-blobs"
+      ? receiveNetlifyBlobUpload : receiveRenderDiskUpload;
+    const result = await receiveUpload(
       String(req.params.token ?? ""),
       profile.uid,
       String(req.get("content-type") ?? "").split(";", 1)[0].trim().toLowerCase(),

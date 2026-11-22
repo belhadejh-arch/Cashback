@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
+import { backendErrorMessage } from "./lib/backend-error";
+import { prepareUploadImage } from "./lib/upload-image";
 import {
   getGetCashbackSessionQueryKey, getGetCashbackMediaQueryKey, getGetCashbackNotificationsQueryKey,
   useGetCashbackSession, useRegisterCashbackProfile, useSubmitCashbackReceipt,
@@ -423,6 +425,8 @@ function AppInner() {
     );
   }
   const showErr = (caught: unknown) => {
+    const backendMessage = backendErrorMessage(caught, lang);
+    if (backendMessage) { setError(backendMessage); return; }
     const code = (caught as { data?: { error?: string } })?.data?.error;
     if (code === 'EMAIL_ALREADY_REGISTERED') {
       setError(lang==='ar'?'هذا البريد الإلكتروني مسجل مسبقاً.':lang==='fr'?'Cette adresse e-mail est déjà utilisée.':'This email is already registered.');
@@ -665,7 +669,7 @@ function AppInner() {
     if (!Number(purchaseAmount) || Number(purchaseAmount) <= 0 || !purchaseDate) { setError(t('incomplete')); return; }
     let stage: 'upload' | 'submit' = 'upload';
     try {
-      const blob = await (await fetch(receiptFile)).blob();
+      const blob = await prepareUploadImage(await (await fetch(receiptFile)).blob());
       const contentType = blob.type as 'image/jpeg'|'image/png'|'image/webp';
       if (!['image/jpeg','image/png','image/webp'].includes(contentType) || blob.size <= 0) {
         throw new Error('INVALID_RECEIPT_IMAGE');
@@ -813,8 +817,9 @@ function AppInner() {
     setPhotoUploading(true);
     clearMessages();
     try {
-      const upload = await createPhotoUpload.mutateAsync({ data: { contentType: file.type as typeof allowedTypes[number], size: file.size } });
-      const response = await fetch(upload.uploadURL, { method: 'PUT', headers: { 'Content-Type': file.type }, body: file });
+      const image = await prepareUploadImage(file);
+      const upload = await createPhotoUpload.mutateAsync({ data: { contentType: image.type as typeof allowedTypes[number], size: image.size } });
+      const response = await fetch(upload.uploadURL, { method: 'PUT', headers: { 'Content-Type': image.type }, body: image });
       if (!response.ok) throw new Error('PHOTO_UPLOAD_FAILED');
       await saveProfilePhoto.mutateAsync({ data: { uploadId: upload.uploadId, objectPath: upload.objectPath } });
       setPhotoFailed(false);
@@ -920,7 +925,7 @@ function AppInner() {
             <button type="button" className="btn" style={{ background:'transparent',color:'hsl(var(--muted-foreground))' }} onClick={()=>{setAuthMode('login');clearMessages()}} data-testid="button-existing-account">{t('haveAccount')} {t('login')}</button>
           </form> : authMode==='reset' ? <form onSubmit={e=>{e.preventDefault();void resetPassword();}} style={{ display:'grid',gap:14 }}><Field label={t('email')} value={email} onChange={setEmail} testId="input-email" type="email"/><button type="submit" className="btn btn-primary" data-testid="button-reset">{t('reset')} <ArrowRight size={17}/></button><button type="button" className="btn btn-outline" onClick={()=>setAuthMode('login')} data-testid="button-back-login">{t('back')}</button></form> :
           <form onSubmit={e=>{e.preventDefault();void signIn();}} style={{ display:'grid',gap:14 }}>
-            {isError && queryError && sessionHttpStatus !== 401 && noticeBox(t('loadError'),true)}
+            {isError && queryError && sessionHttpStatus !== 401 && noticeBox(backendErrorMessage(queryError,lang) ?? t('loadError'),true)}
              <Field label={t('loginIdentifier')} value={loginIdentifier} onChange={setLoginIdentifier} testId="input-email" type="text" autoComplete="username" required/>{loginIdentifier.trim()&&!loginIdentifier.includes('@')&&<small className="subtle">{t('phoneNotVerified')}</small>}
             <Field label={t('password')} value={password} onChange={setPassword} testId="input-password" type="password" required/>
             <button type="button" className="btn" style={{ justifyContent:'flex-end',background:'transparent',color:'hsl(var(--primary))',padding:0,minHeight:26 }} onClick={()=>{setAuthMode('reset');clearMessages()}} data-testid="button-forgot">{t('forgot')}</button>

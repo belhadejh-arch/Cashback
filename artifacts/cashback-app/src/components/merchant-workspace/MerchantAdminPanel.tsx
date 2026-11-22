@@ -6,6 +6,7 @@ import {
   useUpdateCashbackPaymentMethods,
 } from '@workspace/api-client-react';
 import { Check, ExternalLink, Percent, Plus, Save, Settings2, X } from 'lucide-react';
+import { prepareUploadImage } from '@/lib/upload-image';
 import './merchant-workspace.css';
 
 type Lang = 'ar'|'en'|'fr';
@@ -281,11 +282,12 @@ export function MerchantAdminPanel({state,merchants,lang,onRefresh}:MerchantAdmi
     try {
       let proofFields:{transferProofUploadId:string;transferProofObjectPath:string}|undefined;
       if(status==='paid'&&proofFile){
+        const image=await prepareUploadImage(proofFile);
         const upload=await createWithdrawalProofUpload.mutateAsync({id,data:{
-          contentType:proofFile.type as 'image/jpeg'|'image/png'|'image/webp',
-          size:proofFile.size,
+          contentType:image.type as 'image/jpeg'|'image/png'|'image/webp',
+          size:image.size,
         }});
-        const uploaded=await fetch(upload.uploadURL,{method:'PUT',headers:{'Content-Type':proofFile.type},body:proofFile});
+        const uploaded=await fetch(upload.uploadURL,{method:'PUT',headers:{'Content-Type':image.type},body:image});
         if(!uploaded.ok) throw new Error(t.proofUploadFailed);
         proofFields={transferProofUploadId:upload.uploadId,transferProofObjectPath:upload.objectPath};
       }
