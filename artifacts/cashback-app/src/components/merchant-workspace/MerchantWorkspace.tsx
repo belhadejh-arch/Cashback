@@ -92,6 +92,7 @@ const words: Record<Lang, Copy> = {
     methodUnavailableError:'This payment method is no longer available.',
     sensitiveRequests:'Sensitive change requests',noSensitiveRequests:'No sensitive profile changes submitted.',
     reviewed:'Reviewed',requestedChanges:'Requested changes',beneficiary:'Beneficiary',account:'Account / IBAN / CCP',instructions:'Payment instructions',
+    chargilyPay:'Chargily Pay (CIB & Edahabia)', payWithChargily:'Pay with Chargily Pay', algeriaOnlyTopup:'Instant secure top-up via Chargily Pay (CIB / Edahabia). Minimum 1,000 DZD.', topupSuccess:'Payment successful! Your balance has been updated.', topupFailed:'Payment was cancelled or failed. Please try again.',
   },
   fr: {
     overview:'Vue d’ensemble', store:'Profil du commerce', qr:'Paiements QR', navQr:'QR et paiements', invoices:'Factures', customers:'Clients',
@@ -149,6 +150,7 @@ const words: Record<Lang, Copy> = {
     methodUnavailableError:'Ce mode de paiement n’est plus disponible.',
     sensitiveRequests:'Demandes de modification sensibles',noSensitiveRequests:'Aucune demande de modification sensible.',
     reviewed:'Examiné',requestedChanges:'Modifications demandées',beneficiary:'Bénéficiaire',account:'Compte / IBAN / CCP',instructions:'Instructions de paiement',
+    chargilyPay:'Chargily Pay (CIB & Edahabia)', payWithChargily:'Payer avec Chargily Pay', algeriaOnlyTopup:'Rechargement instantané et sécurisé via Chargily Pay (CIB / Edahabia). Minimum 1 000 DZD.', topupSuccess:'Paiement réussi ! Votre solde a été mis à jour.', topupFailed:'Le paiement a échoué ou a été annulé. Réessayez.',
   },
   ar: {
     overview:'نظرة عامة', store:'ملف المتجر', qr:'مدفوعات QR', navQr:'QR والدفع', invoices:'الفواتير', customers:'الزبائن',
@@ -206,6 +208,7 @@ const words: Record<Lang, Copy> = {
     methodUnavailableError:'وسيلة الدفع هذه لم تعد متاحة.',
     sensitiveRequests:'طلبات تعديل البيانات الحساسة',noSensitiveRequests:'لا توجد طلبات تعديل حساسة.',
     reviewed:'تمت المراجعة',requestedChanges:'التعديلات المطلوبة',beneficiary:'المستفيد',account:'رقم الحساب أو IBAN أو CCP',instructions:'تعليمات الدفع',
+    chargilyPay:'بوابة Chargily Pay (CIB و EDAHABIA)', payWithChargily:'الدفع عبر Chargily Pay', algeriaOnlyTopup:'شحن فوري وآمن عبر بوابة Chargily Pay (بطاقة CIB والذهبية). الحد الأدنى 1000 دج.', topupSuccess:'تم الدفع بنجاح! تم تحديث رصيدك.', topupFailed:'فشلت عملية الدفع أو تم إلغاؤها. حاول مجدداً.',
   },
 };
 
@@ -290,6 +293,16 @@ export function MerchantWorkspace(props: MerchantWorkspaceProps) {
     }, 10_000);
     return () => window.clearInterval(timer);
   }, [queryClient]);
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('topup') === 'success') {
+      setMessage(t.topupSuccess);
+      window.history.replaceState({}, '', window.location.pathname);
+    } else if (params.get('topup') === 'failed') {
+      setMessage(t.topupFailed);
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+  }, [t]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [message, setMessage] = useState('');
   const [search, setSearch] = useState('');
@@ -493,6 +506,36 @@ export function MerchantWorkspace(props: MerchantWorkspaceProps) {
       invalidating(); setForm({}); setProof(null); setMessage(t.submitted);
     } catch (error) { setMessage(friendlyApiError(error)); } finally { setBusy(false); }
   };
+  const requestChargilyTopup = async (event: FormEvent) => {
+    event.preventDefault(); setBusy(true); setMessage('');
+    const amount = num(form.amount);
+    const minAmount = Math.max(1000, topupMinimum);
+    if (!amount || amount < minAmount) {
+      setBusy(false);
+      setMessage(t.minimumError);
+      return;
+    }
+    if (topupMaximum !== undefined && amount > topupMaximum) {
+      setBusy(false);
+      setMessage(t.maximumError);
+      return;
+    }
+    try {
+      const res = await fetch('/api/cashback/merchant/chargily/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ amount }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.checkoutUrl) {
+        throw new Error(data.error || 'CHARGILY_CHECKOUT_FAILED');
+      }
+      window.location.href = data.checkoutUrl;
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : t.error);
+      setBusy(false);
+    }
+  };
   const methods = asRows(settingsRecord.paymentMethods)
     .filter(r => r.active !== false && countryCode(r.country) === merchantCountry);
   const selectedMethod = methods.find(method => str(method.id) === form.paymentMethodId);
@@ -671,19 +714,33 @@ export function MerchantWorkspace(props: MerchantWorkspaceProps) {
     </>;
     if (currentPath === '/merchant/topups') return <>
       {heading(t.topups,t.topupsHint)}
-      <section className="mw-card"><div className="mw-card-head"><div><h2>{t.requestTopup}</h2><p>{t.topupBalanceHint}</p></div><ArrowDownToLine size={18}/></div>
-        {!methods.length ? <div className="mw-banner">{t.noMethods}</div> : <form className="mw-form-grid" onSubmit={requestTopup}>
-          <Field label={t.amountLabel}><input type="number" min={topupMinimum} max={topupMaximum} step="0.01" className="mw-input" value={form.amount ?? ''} onChange={e=>setForm({...form,amount:e.target.value})} required/><small>{t.topupMinimum}: {money(topupMinimum)} · {topupMaximum === undefined ? t.noMaximum : `${t.topupMaximumLabel}: ${money(topupMaximum)}`}</small></Field>
-          <Field label={t.paymentMethod}><select className="mw-select" value={form.paymentMethodId ?? ''} onChange={e=>setForm({...form,paymentMethodId:e.target.value})} required><option value="">—</option>{methods.map(m=><option key={str(m.id)} value={str(m.id)}>{str(m.name)} · {countryLabel(m.country)}</option>)}</select></Field>
-          {selectedMethod && <div className="mw-payment-instructions span-2">
-            <div><span>{t.beneficiary}</span><strong>{str(selectedMethod.beneficiary,t.unknown)}</strong></div>
-            <div><span>{t.account}</span><strong>{str(selectedMethod.account,t.unknown)}{selectedMethod.phone ? ` · ${str(selectedMethod.phone)}` : ''}</strong></div>
-            <p><b>{t.instructions}</b> {str(selectedMethod.instructions,t.unknown)}</p>
-          </div>}
-          <Field label={t.payerReference}><input className="mw-input" value={form.payerReference ?? ''} onChange={e=>setForm({...form,payerReference:e.target.value})}/></Field>
-          <Field label={t.proof}><input type="file" accept="image/jpeg,image/png,image/webp" className="mw-file" onChange={e=>setProof(e.target.files?.[0] ?? null)} required/><small>{proof?.name}</small></Field>
-          <button className="mw-btn mw-btn-primary" disabled={busy || !methods.length}>{t.submit}</button>
-        </form>}
+      <section className="mw-card"><div className="mw-card-head"><div><h2>{t.requestTopup}</h2><p>{merchantCountry === 'Algeria' ? t.algeriaOnlyTopup : t.topupBalanceHint}</p></div><ArrowDownToLine size={18}/></div>
+        {merchantCountry === 'Algeria' ? (
+          <form className="mw-form-grid" onSubmit={requestChargilyTopup}>
+            <Field label={t.amountLabel}>
+              <input type="number" min={Math.max(1000, topupMinimum)} max={topupMaximum} step="0.01" className="mw-input" value={form.amount ?? ''} onChange={e=>setForm({...form,amount:e.target.value})} required data-testid="input-chargily-amount"/>
+              <small>{t.topupMinimum}: {money(Math.max(1000, topupMinimum))} · {topupMaximum === undefined ? t.noMaximum : `${t.topupMaximumLabel}: {money(topupMaximum)}`}</small>
+            </Field>
+            <div className="span-2" style={{background: 'hsl(var(--primary)/0.08)', padding: '14px', borderRadius: '12px', border: '1px solid hsl(var(--primary)/0.2)'}}>
+              <strong>{t.chargilyPay}</strong>
+              <p style={{margin: '6px 0 0', fontSize: '13px', color: 'hsl(var(--muted-foreground))'}}>{t.algeriaOnlyTopup}</p>
+            </div>
+            <button className="mw-btn mw-btn-primary span-2" disabled={busy} data-testid="button-chargily-pay">{t.payWithChargily}</button>
+          </form>
+        ) : (
+          !methods.length ? <div className="mw-banner">{t.noMethods}</div> : <form className="mw-form-grid" onSubmit={requestTopup}>
+            <Field label={t.amountLabel}><input type="number" min={topupMinimum} max={topupMaximum} step="0.01" className="mw-input" value={form.amount ?? ''} onChange={e=>setForm({...form,amount:e.target.value})} required/><small>{t.topupMinimum}: {money(topupMinimum)} · {topupMaximum === undefined ? t.noMaximum : `${t.topupMaximumLabel}: ${money(topupMaximum)}`}</small></Field>
+            <Field label={t.paymentMethod}><select className="mw-select" value={form.paymentMethodId ?? ''} onChange={e=>setForm({...form,paymentMethodId:e.target.value})} required><option value="">—</option>{methods.map(m=><option key={str(m.id)} value={str(m.id)}>{str(m.name)} · {countryLabel(m.country)}</option>)}</select></Field>
+            {selectedMethod && <div className="mw-payment-instructions span-2">
+              <div><span>{t.beneficiary}</span><strong>{str(selectedMethod.beneficiary,t.unknown)}</strong></div>
+              <div><span>{t.account}</span><strong>{str(selectedMethod.account,t.unknown)}{selectedMethod.phone ? ` · ${str(selectedMethod.phone)}` : ''}</strong></div>
+              <p><b>{t.instructions}</b> {str(selectedMethod.instructions,t.unknown)}</p>
+            </div>}
+            <Field label={t.payerReference}><input className="mw-input" value={form.payerReference ?? ''} onChange={e=>setForm({...form,payerReference:e.target.value})}/></Field>
+            <Field label={t.proof}><input type="file" accept="image/jpeg,image/png,image/webp" className="mw-file" onChange={e=>setProof(e.target.files?.[0] ?? null)} required/><small>{proof?.name}</small></Field>
+            <button className="mw-btn mw-btn-primary" disabled={busy || !methods.length}>{t.submit}</button>
+          </form>
+        )}
       </section>
       <div style={{height:14}}/>
       {renderTable([...topups].reverse(),'topup')}

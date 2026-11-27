@@ -21,6 +21,7 @@ import {
   UpdateCashbackPaymentMethodsBody,
 } from "@workspace/api-zod";
 import { addCashbackNotification } from "../lib/cashback-notifications";
+import { createChargilyCheckout, verifyChargilySignature } from "../lib/chargily";
 import {
   CashbackError,
   authenticateRequest,
@@ -478,6 +479,164 @@ router.post("/cashback/merchant/topups", async (req, res) => {
       };
     });
     res.status(201).json({ id: requestId, reference, status: "pending" });
+  } catch (error) {
+    respondError(res, error);
+  }
+});
+
+router.post("/cashback/merchant/chargily/checkout", authenticateMerchantRoutes, async (req, res) => {
+  const profile = (req as AuthenticatedRequest).cashbackProfile;
+  try {
+    unauthorizedRole(profile, "merchant");
+    const amount = roundMoney(Number(req.body?.amount));
+    if (!Number.isFinite(amount) || amount <= 0) {
+      throw new CashbackError(400, "INVALID_TOPUP_AMOUNT");
+    }
+
+    const { state } = await getState();
+    const merchant = (state.merchants ?? []).find((entry: any) => entry.id === profile.eid);
+    if (!merchant || merchant.status !== "active") {
+      throw new CashbackError(403, "MERCHANT_NOT_ACTIVE");
+    }
+    if (normalizeCountry(merchant.country) !== "Algeria") {
+      throw new CashbackError(400, "NOT_ALGERIAN_MERCHANT");
+    }
+
+    const minimum = Math.max(1000, Number(state.settings?.minimumTopupDzd ?? 1000));
+    if (amount < minimum) {
+      throw new CashbackError(400, "TOPUP_BELOW_MINIMUM");
+    }
+
+    const topupId = `top_${randomUUID().replaceAll("-", "").slice(0, 20)}`;
+    const reference = `TOP-${randomUUID().replaceAll("-", "").slice(0, 14).toUpperCase()}`;
+    const origin = req.headers.origin || process.env.FRONTEND_URL || `https://${req.get("host") || "localhost"}`;
+    const successUrl = `${origin}/merchant/topups?topup=success`;
+    const failureUrl = `${origin}/merchant/topups?topup=failed`;
+
+    const chargilyCheckout = await createChargilyCheckout(
+      amount,
+      "DZD",
+      successUrl,
+      failureUrl,
+      {
+        merchant_id: merchant.id,
+        topup_id: topupId,
+      },
+    );
+
+    await mutateCashbackState((state) => {
+      const currentMerchant = (state.merchants ?? []).find((entry: any) => entry.id === profile.eid);
+      if (!currentMerchant || currentMerchant.status !== "active") {
+        throw new CashbackError(403, "MERCHANT_NOT_ACTIVE");
+      }
+      state.merchantTopups ??= [];
+      const request = {
+        id: topupId,
+        reference,
+        merchantId: profile.eid,
+        merchantUid: profile.uid,
+        country: currentMerchant.country,
+        amount,
+        currency: "DZD",
+        paymentMethodId: "chargily",
+        paymentMethodName: "Chargily Pay (CIB / Edahabia)",
+        chargilyCheckoutId: chargilyCheckout.id,
+        status: "pending",
+        createdAt: Date.now(),
+      };
+      state.merchantTopups.unshift(request);
+      addCashbackNotification(state, profile.eid, "merchant.topup.submitted", {
+        amount,
+        currency: "DZD",
+        requestId: topupId,
+      });
+      return { result: { id: topupId, checkoutUrl: chargilyCheckout.checkout_url } };
+    });
+
+    res.json({ ok: true, checkoutUrl: chargilyCheckout.checkout_url, topupId, reference });
+  } catch (error) {
+    respondError(res, error);
+  }
+});
+
+router.post("/cashback/webhook/chargily", async (req, res) => {
+  const signature = req.headers["signature"] || req.headers["x-signature"];
+  const rawBody = (req as any).rawBody || JSON.stringify(req.body);
+  if (!verifyChargilySignature(Array.isArray(signature) ? signature[0] : signature, rawBody)) {
+    res.status(400).json({ error: "INVALID_SIGNATURE" });
+    return;
+  }
+
+  try {
+    const event = req.body;
+    const data = event?.data ?? event;
+    const status = str(data?.status).toLowerCase();
+    const metadata = data?.metadata ?? {};
+    const topupId = str(metadata.topup_id || data?.id);
+
+    if (status === "paid" || event?.type === "checkout.paid") {
+      await mutateCashbackState((state) => {
+        state.merchantTopups ??= [];
+        const topup = state.merchantTopups.find((entry: any) => entry.id === topupId || entry.chargilyCheckoutId === data?.id);
+        if (!topup) {
+          return { result: { updated: false, reason: "NOT_FOUND" } };
+        }
+        if (topup.status === "paid") {
+          return { result: { updated: true, alreadyPaid: true } };
+        }
+
+        topup.status = "paid";
+        topup.paidAt = Date.now();
+        topup.chargilyCheckoutId = data?.id;
+
+        const merchant = (state.merchants ?? []).find((entry: any) => entry.id === topup.merchantId);
+        if (merchant) {
+          merchant.topupBalance = roundMoney(Number(merchant.topupBalance ?? 0) + Number(topup.amount));
+          const settlement = merchant.balanceFrozen === true
+            ? { amount: 0, rewardAmount: 0, platformCommissionAmount: 0 }
+            : settleMerchantCommissionObligations(state, merchant, topup.id);
+          topup.commissionSettlementAmount = settlement.amount;
+          topup.commissionRewardSettled = settlement.rewardAmount;
+          topup.commissionPlatformSettled = settlement.platformCommissionAmount;
+          topup.availableFundedBalance = merchant.topupBalance;
+
+          addCashbackNotification(
+            state,
+            merchant.id,
+            "merchant.topup.approved",
+            {
+              amount: topup.amount,
+              currency: topup.currency ?? "DZD",
+              requestId: topup.id,
+            },
+          );
+        }
+
+        state.audit ??= [];
+        state.audit.unshift({
+          id: `audit_${randomUUID().replaceAll("-", "").slice(0, 18)}`,
+          action: "merchant_topup_chargily_paid",
+          requestId: topup.id,
+          merchantId: topup.merchantId,
+          amount: topup.amount,
+          at: Date.now(),
+        });
+
+        return { result: { updated: true } };
+      });
+    } else if (status === "failed" || status === "expired" || status === "cancelled") {
+      await mutateCashbackState((state) => {
+        state.merchantTopups ??= [];
+        const topup = state.merchantTopups.find((entry: any) => entry.id === topupId || entry.chargilyCheckoutId === data?.id);
+        if (topup && topup.status === "pending") {
+          topup.status = status;
+          topup.updatedAt = Date.now();
+        }
+        return { result: { updated: true } };
+      });
+    }
+
+    res.json({ received: true });
   } catch (error) {
     respondError(res, error);
   }
