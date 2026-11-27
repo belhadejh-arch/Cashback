@@ -1,0 +1,6 @@
+{
+  "name": "Cash Back",
+  "description": "Local rewards and cashback marketplace for Algeria and Libya",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
