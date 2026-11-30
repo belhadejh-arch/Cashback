@@ -4,26 +4,13 @@ import * as schema from "./schema";
 
 const { Pool } = pg;
 
-const neonDatabaseUrl =
-  process.env.NODE_ENV === "production"
-    ? process.env.NEON_DATABASE_URL
-    : process.env.NEON_DEV_DATABASE_URL;
-
-if (!neonDatabaseUrl) {
+if (!process.env.DATABASE_URL) {
   throw new Error(
-    process.env.NODE_ENV === "production"
-      ? "NEON_DATABASE_URL must be set for the production database."
-      : "NEON_DEV_DATABASE_URL must be set for the development database.",
+    "DATABASE_URL must be set. Did you forget to provision a database?",
   );
 }
 
-export const pool = new Pool({
-  connectionString: neonDatabaseUrl,
-  max: process.env.CASHBACK_RUNTIME === "netlify" ? 2 : 10,
-  allowExitOnIdle: process.env.CASHBACK_RUNTIME === "netlify",
-  idleTimeoutMillis: 30_000,
-  connectionTimeoutMillis: 10_000,
-});
+export const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 export const db = drizzle(pool, { schema });
 
 export * from "./schema";
