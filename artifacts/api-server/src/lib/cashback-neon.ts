@@ -498,7 +498,9 @@ export function verifyPassword(password: string, salt: string, expectedHash: str
 }
 
 export async function verifyNeonConnection(): Promise<void> {
-  await pool.query("SELECT 1");
+  // Connectivity alone is insufficient: a valid URL may target another app.
+  // This is read-only and fails without creating or altering any table.
+  await pool.query("SELECT 1 FROM cashback_documents LIMIT 0");
 }
 
 export function requireAdmin(profile: CashbackProfile): void {

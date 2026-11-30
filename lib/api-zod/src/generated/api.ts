@@ -444,7 +444,7 @@ export const createOneClickMerchantTopupBodyAmountMax = 500000;
 
 
 export const CreateOneClickMerchantTopupBody = zod.object({
-  "amount": zod.number().min(createOneClickMerchantTopupBodyAmountMin).max(createOneClickMerchantTopupBodyAmountMax)
+  "amount": zod.number().int().min(createOneClickMerchantTopupBodyAmountMin).max(createOneClickMerchantTopupBodyAmountMax)
 })
 
 export const CreateOneClickMerchantTopupResponse = zod.object({

@@ -97,8 +97,7 @@ export function NavioTopup({ lang, balance, minimum, maximum, orders, onRefresh 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const value = Number(amount);
-    if (!Number.isFinite(value) || value < min || value > max ||
-        Math.abs(value * 100 - Math.round(value * 100)) > 0.00001) {
+    if (!Number.isSafeInteger(value) || value < min || value > max) {
       setMessage(t.limitError); return;
     }
     setBusy(true); setMessage(t.processing);
@@ -121,7 +120,7 @@ export function NavioTopup({ lang, balance, minimum, maximum, orders, onRefresh 
     <p>{t.hint}</p>
     <form className="mw-form-grid" onSubmit={submit}>
       <label className="mw-field"><span>{t.amount}</span><input className="mw-input" type="number" min={min} max={max}
-        step="0.01" value={amount} onChange={event => setAmount(event.target.value)} required disabled={busy}
+        step="1" value={amount} onChange={event => setAmount(event.target.value)} required disabled={busy}
         data-testid="input-navio-amount" /><small>{t.limits}: {money(min)} · {t.maximum}: {money(max)}</small></label>
       <label className="mw-field"><span>OneClick Navio</span><input className="mw-input" value="OneClick Navio · CIB / EDAHABIA" readOnly /></label>
       <button className="mw-btn mw-btn-primary" disabled={busy} data-testid="button-navio-pay">{busy ? t.processing : t.pay}</button>

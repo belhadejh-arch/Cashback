@@ -185,3 +185,12 @@ test("manual admin approval cannot bypass gateway verification and Libya form re
   assert.match(ui, /onSubmit=\{requestTopup\}/);
   assert.doesNotMatch(ui, /params\.get\('topup'\) === 'success'/);
 });
+test("Navio amounts are whole DZD, not fractional DZD", async () => {
+  const { CreateOneClickMerchantTopupBody } = await bundledModule(
+    "../../../lib/api-zod/src/generated/api.ts",
+  );
+  assert.equal(CreateOneClickMerchantTopupBody.safeParse({ amount: 1000 }).success, true);
+  for (const amount of [999, 1000.5, 500001, -1000]) {
+    assert.equal(CreateOneClickMerchantTopupBody.safeParse({ amount }).success, false);
+  }
+});

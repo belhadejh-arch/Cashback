@@ -36,8 +36,7 @@ function assertAmount(state: any, amount: number) {
   if (!Number.isFinite(minimum) || !Number.isFinite(maximum) || maximum < minimum) {
     throw new CashbackError(503, "INVALID_TOPUP_LIMIT");
   }
-  if (!Number.isFinite(amount) || !Number.isSafeInteger(Math.round(amount * 100)) ||
-      Math.abs(amount * 100 - Math.round(amount * 100)) > 0.00001) {
+  if (!Number.isSafeInteger(amount)) {
     throw new CashbackError(400, "INVALID_TOPUP_AMOUNT");
   }
   if (amount < minimum) {
