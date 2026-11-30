@@ -194,3 +194,25 @@ test("Navio amounts are whole DZD, not fractional DZD", async () => {
     assert.equal(CreateOneClickMerchantTopupBody.safeParse({ amount }).success, false);
   }
 });
+test("Netlify refuses an implicit Sandbox default when payment mode is missing", async () => {
+  const original = {
+    key: process.env.ONECLICK_API_KEY,
+    mode: process.env.ONECLICK_MODE,
+    runtime: process.env.CASHBACK_RUNTIME,
+  };
+  try {
+    process.env.ONECLICK_API_KEY = `unit-test-only-${randomUUID()}`;
+    process.env.CASHBACK_RUNTIME = "netlify";
+    delete process.env.ONECLICK_MODE;
+    await assert.rejects(checkOneClickPayment(paymentRef), /ONECLICK_MODE_REQUIRED/);
+  } finally {
+    for (const [name, value] of [
+      ["ONECLICK_API_KEY", original.key],
+      ["ONECLICK_MODE", original.mode],
+      ["CASHBACK_RUNTIME", original.runtime],
+    ]) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  }
+});

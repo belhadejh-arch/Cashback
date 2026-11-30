@@ -77,6 +77,9 @@ router.post("/cashback/merchant/oneclick/topups", async (req, res) => {
     const parsed = CreateOneClickMerchantTopupBody.safeParse(req.body);
     if (!parsed.success) throw new CashbackError(400, "INVALID_TOPUP_AMOUNT");
     if (!process.env.ONECLICK_API_KEY) throw new CashbackError(503, "ONECLICK_NOT_CONFIGURED");
+    if (process.env.CASHBACK_RUNTIME === "netlify" && !process.env.ONECLICK_MODE?.trim()) {
+      throw new CashbackError(503, "ONECLICK_MODE_REQUIRED");
+    }
     const mode = process.env.ONECLICK_MODE ?? "test";
     if (!["test", "production"].includes(mode)) throw new CashbackError(503, "ONECLICK_MODE_INVALID");
     const amount = parsed.data.amount;

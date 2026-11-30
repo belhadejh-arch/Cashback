@@ -1,5 +1,5 @@
 [build]
-command = "pnpm --filter @workspace/api-server run build:netlify && pnpm --filter @workspace/cashback-app run build"
+command = "pnpm --filter @workspace/api-server run test:netlify-source-safety && pnpm --filter @workspace/api-server run build:netlify && pnpm --filter @workspace/cashback-app run build"
 publish = "artifacts/cashback-app/dist/public"
 
 [build.environment]
