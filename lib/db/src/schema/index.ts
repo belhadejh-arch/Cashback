@@ -17,4 +17,9 @@
 //   export type InsertPost = z.infer<typeof insertPostSchema>;
 //   export type Post = typeof postsTable.$inferSelect;
 
-export {}
+export * from "./cashback-documents";
+export * from "./cashback-users";
+export * from "./cashback-merchants";
+export * from "./cashback-invoices";
+export * from "./cashback-finance";
+export * from "./cashback-operations";

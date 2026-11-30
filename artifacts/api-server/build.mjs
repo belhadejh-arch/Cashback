@@ -15,7 +15,9 @@ async function buildAll() {
   await rm(distDir, { recursive: true, force: true });
 
   await esbuild({
-    entryPoints: [path.resolve(artifactDir, "src/index.ts")],
+    entryPoints: [
+      path.resolve(artifactDir, "src/index.ts"),
+    ],
     platform: "node",
     bundle: true,
     format: "esm",
@@ -66,7 +68,6 @@ async function buildAll() {
       "@google-cloud/*",
       "@google/*",
       "googleapis",
-      "firebase-admin",
       "@parcel/watcher",
       "@sentry/profiling-node",
       "@tree-sitter/*",
