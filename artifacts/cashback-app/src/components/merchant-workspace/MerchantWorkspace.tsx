@@ -13,7 +13,7 @@ import {
   Activity, ArrowDownToLine, ArrowLeftRight, ArrowUpRight, BadgeDollarSign,
   Bell, Check, ChevronLeft, ChevronRight, CircleDollarSign, Download,
   Clock3, FileText, Gift, Home, MapPin, Menu, Percent, QrCode, ReceiptText, RefreshCw,
-  MoreHorizontal, Settings, Store, SunMoon, Users, Wallet, X,
+  LogOut, MoreHorizontal, Settings, Store, SunMoon, Users, Wallet, X,
 } from 'lucide-react';
 import { deliverFile } from '../../lib/fileDelivery';
 import './merchant-workspace.css';
@@ -33,6 +33,7 @@ export type MerchantWorkspaceProps = {
   onThemeChange: (theme: Theme) => void;
   qrPanel: ReactNode;
   onRefresh: () => void;
+  onLogout: () => void;
 };
 
 type Copy = Record<string, string>;
@@ -41,7 +42,7 @@ const words: Record<Lang, Copy> = {
     overview:'Overview', store:'Store profile', qr:'QR payments', navQr:'QR & payments', invoices:'Invoices', customers:'Customers',
     rewards:'Cashback earned', payments:'QR payments', wallet:'Payout balances', topups:'Fund wallet',
     withdrawals:'Withdrawals', transfers:'Transfers', reports:'Reports', notifications:'Notifications',
-    settings:'Settings', workspace:'MERCHANT WORKSPACE', welcome:'Your shop, at a glance',
+    settings:'Settings', signOut:'Sign out', workspace:'MERCHANT WORKSPACE', welcome:'Your shop, at a glance',
     overviewHint:'A clear view of today’s business.', sales:'Approved invoice sales', approvedInvoices:'Approved invoices',
     cashbackAwarded:'Cashback awarded', qrSpent:'QR cashback spent', payoutBalance:'QR proceeds balance', withdrawableBalance:'Available to withdraw', commissionDue:'Merchant obligations due', platformCommissionDue:'Platform commission due',
     funded:'Funded balance', qrBalance:'QR proceeds balance', topupFunded:'Funded top-ups', withdrawalsPaid:'Paid withdrawals', reservedWithdrawals:'Withdrawals in settlement',
@@ -99,7 +100,7 @@ const words: Record<Lang, Copy> = {
     overview:'Vue d’ensemble', store:'Profil du commerce', qr:'Paiements QR', navQr:'QR et paiements', invoices:'Factures', customers:'Clients',
     rewards:'Cashback gagné', payments:'Paiements QR', wallet:'Soldes de paiement', topups:'Alimenter le solde',
     withdrawals:'Retraits', transfers:'Virements', reports:'Rapports', notifications:'Notifications',
-    settings:'Paramètres', workspace:'ESPACE COMMERÇANT', welcome:'Votre commerce en un coup d’œil',
+    settings:'Paramètres', signOut:'Se déconnecter', workspace:'ESPACE COMMERÇANT', welcome:'Votre commerce en un coup d’œil',
     overviewHint:'Une vue claire de votre activité.', sales:'Ventes des factures approuvées', approvedInvoices:'Factures approuvées',
     cashbackAwarded:'Cashback accordé', qrSpent:'Cashback dépensé par QR', payoutBalance:'Solde des recettes QR', withdrawableBalance:'Montant retirable', commissionDue:'Obligations dues', platformCommissionDue:'Commission de la plateforme due',
     funded:'Solde alimenté', qrBalance:'Solde des recettes QR', topupFunded:'Rechargements financés', withdrawalsPaid:'Retraits payés', reservedWithdrawals:'Retraits en règlement',
@@ -157,7 +158,7 @@ const words: Record<Lang, Copy> = {
     overview:'نظرة عامة', store:'ملف المتجر', qr:'مدفوعات QR', navQr:'QR والدفع', invoices:'الفواتير', customers:'الزبائن',
     rewards:'المكافآت المكتسبة', payments:'مدفوعات QR', wallet:'أرصدة السحب', topups:'تمويل الرصيد',
     withdrawals:'طلبات السحب', transfers:'التحويلات', reports:'التقارير', notifications:'الإشعارات',
-    settings:'الإعدادات', workspace:'مساحة التاجر', welcome:'متجرك في لمحة',
+    settings:'الإعدادات', signOut:'تسجيل الخروج', workspace:'مساحة التاجر', welcome:'متجرك في لمحة',
     overviewHint:'صورة واضحة عن نشاطك اليومي.', sales:'مبيعات الفواتير المقبولة', approvedInvoices:'الفواتير المقبولة',
     cashbackAwarded:'المكافآت الممنوحة', qrSpent:'المكافآت المصروفة عبر QR', payoutBalance:'رصيد عائدات QR', withdrawableBalance:'الرصيد المتاح للسحب', commissionDue:'التزامات التاجر المستحقة', platformCommissionDue:'عمولة التطبيق المستحقة',
     funded:'الرصيد الممول', qrBalance:'رصيد عائدات QR', topupFunded:'التمويل المقبول', withdrawalsPaid:'السحوبات المدفوعة', reservedWithdrawals:'السحوبات قيد التسوية',
@@ -267,7 +268,7 @@ const timeOf = (r: RecordLike): number => {
 const escapeCsv = (v: unknown) => `"${str(v).replace(/"/g, '""')}"`;
 
 export function MerchantWorkspace(props: MerchantWorkspaceProps) {
-  const { currentPath, lang, theme, onNavigate, onLanguageChange, onThemeChange, qrPanel, onRefresh } = props;
+  const { currentPath, lang, theme, onNavigate, onLanguageChange, onThemeChange, qrPanel, onRefresh, onLogout } = props;
   const shop = props.shop as RecordLike;
   const state = props.state as RecordLike;
   const t = words[lang];
@@ -721,6 +722,9 @@ export function MerchantWorkspace(props: MerchantWorkspaceProps) {
       <section className="mw-card"><div className="mw-settings-row"><div><strong>{t.appearance}</strong><small>{t.preferencesHint}</small></div><div className="mw-actions"><button className={`mw-btn ${theme==='dark'?'mw-btn-primary':''}`} onClick={()=>onThemeChange('dark')}><SunMoon size={15}/>{t.dark}</button><button className={`mw-btn ${theme==='light'?'mw-btn-primary':''}`} onClick={()=>onThemeChange('light')}>{t.light}</button></div></div>
         <div className="mw-settings-row"><div><strong>{t.language}</strong><small>{t.preferencesHint}</small></div><div className="mw-actions">{(['ar','en','fr'] as Lang[]).map(l=><button key={l} className={`mw-btn ${lang===l?'mw-btn-primary':''}`} onClick={()=>onLanguageChange(l)}>{t[l==='ar'?'arabic':l==='en'?'english':'french']}</button>)}</div></div>
       </section>
+      <section className="mw-card">
+        <button type="button" className="mw-btn mw-btn-danger" onClick={onLogout} data-testid="button-merchant-settings-logout"><LogOut size={17}/>{t.signOut}</button>
+      </section>
     </>;
     if (['/merchant/invoices','/merchant/rewards','/merchant/payments','/merchant/transfers'].includes(currentPath)) {
       const kind = currentPath === '/merchant/invoices' || currentPath === '/merchant/rewards' ? 'invoice' : currentPath === '/merchant/transfers' ? 'withdrawal' : 'qr';
@@ -764,10 +768,13 @@ export function MerchantWorkspace(props: MerchantWorkspaceProps) {
         <div className="mw-brand"><div className="mw-brand-mark">CB</div><div className="mw-brand-copy"><strong>CASH BACK</strong><small>{t.workspace}</small></div></div>
         <div className="mw-shop-chip"><div className="mw-shop-avatar">{str(shop.name,'C').slice(0,1)}</div><span><strong>{str(shop.name,t.store)}</strong><small>{str(shop.city, countryLabel(shop.country))}</small></span></div>
         <nav className="mw-nav" aria-label={t.workspace}>{navItems.map(({path,key,icon:Icon})=><button type="button" key={path} className={`mw-nav-item ${path===currentPath?'is-active':''}`} onClick={()=>{onNavigate(path);setMenuOpen(false)}} data-testid={`nav-${key}`}><Icon size={17}/><span>{t[key]}</span>{key==='notifications'&&unreadNotifications>0&&<i className="mw-nav-badge">{unreadNotifications>9?'9+':unreadNotifications}</i>}</button>)}</nav>
-        <div className="mw-sidebar-foot">CASH BACK · {new Date().getFullYear()}</div>
+        <div className="mw-sidebar-foot">
+          <button type="button" className="mw-nav-item" onClick={onLogout} data-testid="button-merchant-sidebar-logout"><LogOut size={17}/><span>{t.signOut}</span></button>
+          <span>CASH BACK · {new Date().getFullYear()}</span>
+        </div>
       </aside>
       <div className="mw-main">
-        <header className="mw-topbar"><div className="mw-topbar-left"><button className="mw-menu-button" onClick={()=>setMenuOpen(!menuOpen)} aria-label="Menu"><Menu size={18}/></button><div className="mw-topbar-title"><small>{str(shop.name)}</small><strong>{currentTitle}</strong></div></div><div className="mw-actions"><button className="mw-icon-button" title={t.refresh} onClick={onRefresh} data-testid="button-topbar-refresh"><RefreshCw size={16}/></button><button className="mw-icon-button" title={t.settings} onClick={()=>onNavigate('/merchant/settings')}><Settings size={16}/></button></div></header>
+        <header className="mw-topbar"><div className="mw-topbar-left"><button className="mw-menu-button" onClick={()=>setMenuOpen(!menuOpen)} aria-label="Menu"><Menu size={18}/></button><div className="mw-topbar-title"><small>{str(shop.name)}</small><strong>{currentTitle}</strong></div></div><div className="mw-actions"><button className="mw-icon-button" title={t.refresh} onClick={onRefresh} data-testid="button-topbar-refresh"><RefreshCw size={16}/></button><button className="mw-icon-button" title={t.settings} onClick={()=>onNavigate('/merchant/settings')}><Settings size={16}/></button><button type="button" className="mw-icon-button" title={t.signOut} aria-label={t.signOut} onClick={onLogout} data-testid="button-merchant-header-logout"><LogOut size={17}/></button></div></header>
         <main className="mw-content" key={currentPath}>
           {busy && !message ? <div className="mw-loading-line" role="status"><span className="mw-skeleton"/>{t.loading}</div> : message ? <div className={/error|failed|could not|تعذر/i.test(message) ? 'mw-notice' : 'mw-banner'} role="status">{message}</div> : null}
           {page()}

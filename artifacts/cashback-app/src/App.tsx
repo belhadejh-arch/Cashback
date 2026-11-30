@@ -1086,6 +1086,7 @@ function AppInner() {
       onThemeChange={(nextTheme)=>void changePreference(lang,nextTheme)}
       qrPanel={qrPanel}
       onRefresh={()=>void refetch()}
+      onLogout={()=>void logout()}
     />,false,false);
   }
   if (admin) return shell(<AdminDashboard merchants={merchants} claims={claims} state={state} t={t} lang={lang} reason={reason} setReason={setReason} decideShop={decideShop} decideClaim={decideClaim} rate={rateValue} setRate={setRateValue} platformCommissionRate={platformCommissionValue} setPlatformCommissionRate={setPlatformCommissionValue} saveRate={saveRate} saveCategories={saveCategories} reversePayment={reverseQrPayment} reversalPending={reversePayment.isPending} notice={notice} error={error} onRefresh={()=>void refetch()} />);
