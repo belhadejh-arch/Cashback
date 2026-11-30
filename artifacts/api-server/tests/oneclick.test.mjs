@@ -23,7 +23,8 @@ async function bundledModule(entry, stubDatabase = false) {
   return import(`data:text/javascript;base64,${Buffer.from(result.outputFiles[0].text).toString("base64")}`);
 }
 const { applyOneClickVerification } = await bundledModule("../src/lib/oneclick-ledger.ts");
-const { createOneClickPaymentLink, checkOneClickPayment } = await bundledModule("../src/lib/oneclick.ts", true);
+const { createOneClickPaymentLink, checkOneClickPayment, getOneClickMode } = await bundledModule("../src/lib/oneclick.ts", true);
+const { navioConfigurationError } = await bundledModule("../../cashback-app/src/lib/navio-configuration-error.ts");
 const paymentRef = "OCPL-ABC123-DEF4";
 const order = {
   id: "top_test", reference: "NAV-TEST", merchantId: "merchant_dz",
@@ -214,5 +215,41 @@ test("Netlify refuses an implicit Sandbox default when payment mode is missing",
       if (value === undefined) delete process.env[name];
       else process.env[name] = value;
     }
+  }
+});
+test("creation and verification share strict, normalized payment-mode settings", () => {
+  const originalMode = process.env.ONECLICK_MODE;
+  const originalRuntime = process.env.CASHBACK_RUNTIME;
+  try {
+    process.env.CASHBACK_RUNTIME = "netlify";
+    for (const [configured, expected] of [[" TEST ", "test"], [" Production ", "production"]]) {
+      process.env.ONECLICK_MODE = configured;
+      assert.equal(getOneClickMode(), expected);
+    }
+    process.env.ONECLICK_MODE = "live";
+    assert.throws(getOneClickMode, /ONECLICK_MODE_INVALID/);
+    process.env.ONECLICK_MODE = " ";
+    assert.throws(getOneClickMode, /ONECLICK_MODE_REQUIRED/);
+  } finally {
+    if (originalMode === undefined) delete process.env.ONECLICK_MODE;
+    else process.env.ONECLICK_MODE = originalMode;
+    if (originalRuntime === undefined) delete process.env.CASHBACK_RUNTIME;
+    else process.env.CASHBACK_RUNTIME = originalRuntime;
+  }
+});
+test("Navio configuration failures identify the missing setting in every language without exposing diagnostics", () => {
+  for (const code of [
+    "ONECLICK_NOT_CONFIGURED", "ONECLICK_MODE_REQUIRED", "ONECLICK_MODE_INVALID",
+    "ONECLICK_KEY_MODE_MISMATCH", "ONECLICK_APP_URL_REQUIRED",
+    "ONECLICK_APP_URL_INVALID", "ONECLICK_ORDER_MODE_MISMATCH",
+  ]) {
+    for (const language of ["ar", "en", "fr"]) {
+      const message = navioConfigurationError({ data: { error: code, detail: "private-provider-detail" } }, language);
+      assert.ok(message.includes(code));
+      assert.ok(!message.includes("private-provider-detail"));
+    }
+  }
+  for (const code of ["__proto__", "toString", "UNKNOWN_PROVIDER_DETAIL"]) {
+    assert.equal(navioConfigurationError({ data: { error: code } }, "ar"), null);
   }
 });

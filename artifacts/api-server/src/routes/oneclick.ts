@@ -11,7 +11,7 @@ import {
   mutateCashbackState,
   type CashbackProfile,
 } from "../lib/cashback-neon";
-import { createOneClickPaymentLink, checkOneClickPayment } from "../lib/oneclick";
+import { createOneClickPaymentLink, checkOneClickPayment, getOneClickMode } from "../lib/oneclick";
 import { applyOneClickVerification } from "../lib/oneclick-ledger";
 
 const router: IRouter = Router();
@@ -76,12 +76,8 @@ router.post("/cashback/merchant/oneclick/topups", async (req, res) => {
     owner = await authenticateRequest(req);
     const parsed = CreateOneClickMerchantTopupBody.safeParse(req.body);
     if (!parsed.success) throw new CashbackError(400, "INVALID_TOPUP_AMOUNT");
-    if (!process.env.ONECLICK_API_KEY) throw new CashbackError(503, "ONECLICK_NOT_CONFIGURED");
-    if (process.env.CASHBACK_RUNTIME === "netlify" && !process.env.ONECLICK_MODE?.trim()) {
-      throw new CashbackError(503, "ONECLICK_MODE_REQUIRED");
-    }
-    const mode = process.env.ONECLICK_MODE ?? "test";
-    if (!["test", "production"].includes(mode)) throw new CashbackError(503, "ONECLICK_MODE_INVALID");
+    if (!process.env.ONECLICK_API_KEY?.trim()) throw new CashbackError(503, "ONECLICK_NOT_CONFIGURED");
+    const mode = getOneClickMode();
     const amount = parsed.data.amount;
     // Never accept a redirect target from a browser request or Origin header.
     const configuredOrigin = process.env.ONECLICK_APP_URL ||
@@ -179,7 +175,7 @@ router.post("/cashback/merchant/oneclick/topups/:id/verify", async (req, res) =>
       row.paymentMethodId === provider);
     if (!order) throw new CashbackError(404, "TOPUP_NOT_FOUND");
     if (!order.paymentRef) throw new CashbackError(409, "ONECLICK_LINK_UNCONFIRMED");
-    if (order.mode !== (process.env.ONECLICK_MODE ?? "test")) {
+    if (order.mode !== getOneClickMode()) {
       throw new CashbackError(409, "ONECLICK_ORDER_MODE_MISMATCH");
     }
     // All values used for verification come from the saved order, not req.body.

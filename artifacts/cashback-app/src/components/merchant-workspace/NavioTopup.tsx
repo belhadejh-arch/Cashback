@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { navioConfigurationError } from "@/lib/navio-configuration-error";
 import {
   createOneClickMerchantTopup,
   verifyOneClickMerchantTopup,
@@ -12,7 +13,6 @@ const copy = {
     paid: "أكدت OneClick الدفع وأُضيف مبلغ الشحن مرة واحدة.",
     failed: "لم يكتمل الدفع أو أُلغي. لم يُضف أي رصيد.", expired: "انتهت صلاحية رابط الدفع. لم يُضف أي رصيد.",
     error: "تعذر تأكيد العملية الآن. لم يُضف رصيد دون تأكيد. أعد التحقق من السجل أدناه.",
-    config: "الدفع الإلكتروني غير مفعّل بعد. تواصل مع الإدارة أو استخدم الشحن اليدوي.",
     limits: "الحد الأدنى", maximum: "الحد الأقصى", verify: "تحقق من الدفع", resume: "متابعة الدفع",
     processing: "جارٍ إنشاء رابط الدفع…", limitError: "أدخل مبلغاً صحيحاً ضمن الحدود المعروضة.",
     hint: "يُضاف الرصيد فقط بعد التحقق من الدفع لدى OneClick. تبقى التزامات المتجر الحالية خاضعة للتسوية المعتادة.",
@@ -24,7 +24,6 @@ const copy = {
     paid: "OneClick confirmed payment. The top-up was credited once.",
     failed: "Payment failed or was cancelled. No balance was added.", expired: "Payment link expired. No balance was added.",
     error: "Payment could not be verified. Unconfirmed payments are not credited. Verify again below.",
-    config: "Online payment is not configured. Contact the administrator or use manual funding.",
     limits: "Minimum", maximum: "Maximum", verify: "Verify payment", resume: "Continue payment",
     processing: "Creating payment link…", limitError: "Enter a valid amount within the displayed limits.",
     hint: "Funds are credited only after verification with OneClick. Existing store obligations follow the usual settlement rules.",
@@ -36,7 +35,6 @@ const copy = {
     paid: "OneClick a confirmé le paiement. Le rechargement a été crédité une seule fois.",
     failed: "Paiement échoué ou annulé. Aucun crédit ajouté.", expired: "Lien de paiement expiré. Aucun crédit ajouté.",
     error: "Impossible de vérifier le paiement. Aucun crédit sans confirmation. Réessayez ci-dessous.",
-    config: "Paiement en ligne non configuré. Contactez l’administration ou utilisez le rechargement manuel.",
     limits: "Minimum", maximum: "Maximum", verify: "Vérifier le paiement", resume: "Continuer le paiement",
     processing: "Création du lien…", limitError: "Saisissez un montant valide dans les limites affichées.",
     hint: "Le crédit dépend de la confirmation OneClick. Les obligations existantes du commerce suivent le règlement habituel.",
@@ -79,7 +77,7 @@ export function NavioTopup({ lang, balance, minimum, maximum, orders, onRefresh 
       setMessage(result.status === "paid" ? t.paid : result.status === "expired" ? t.expired :
         result.status === "pending" ? t.pending : t.failed);
       refresh.current();
-    } catch { if (mounted.current) setMessage(t.error); }
+    } catch (error) { if (mounted.current) setMessage(navioConfigurationError(error, lang) ?? t.error); }
     finally { if (mounted.current) setVerifying(null); }
   };
   useEffect(() => {
@@ -106,11 +104,8 @@ export function NavioTopup({ lang, balance, minimum, maximum, orders, onRefresh 
       const url = safePaymentUrl(result.checkoutUrl);
       if (!url) throw new Error("INVALID_URL");
       window.location.assign(url);
-    } catch (error: any) {
-      const code = error?.data?.error;
-      setMessage(code?.startsWith("ONECLICK_") && (
-        code.includes("CONFIGURED") || code.includes("REQUIRED") || code.includes("MODE")
-      ) ? t.config : t.error);
+    } catch (error: unknown) {
+      setMessage(navioConfigurationError(error, lang) ?? t.error);
       refresh.current();
       setBusy(false);
     }

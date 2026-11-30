@@ -24,18 +24,22 @@ let validatedKey:
   | { fingerprint: string; mode: OneClickMode; expiresAt: number }
   | undefined;
 
-function credentials(): { apiKey: string; mode: OneClickMode } {
-  const apiKey = process.env.ONECLICK_API_KEY?.trim();
-  if (!apiKey) throw new CashbackError(503, "ONECLICK_NOT_CONFIGURED");
+export function getOneClickMode(): OneClickMode {
   if (process.env.CASHBACK_RUNTIME === "netlify" && !process.env.ONECLICK_MODE?.trim()) {
     // A live deployment must not silently inherit the development Sandbox default.
     throw new CashbackError(503, "ONECLICK_MODE_REQUIRED");
   }
   const configuredMode = (process.env.ONECLICK_MODE ?? "test").trim().toLowerCase();
   if (configuredMode !== "test" && configuredMode !== "production") {
-    throw new CashbackError(500, "ONECLICK_MODE_INVALID");
+    throw new CashbackError(503, "ONECLICK_MODE_INVALID");
   }
-  return { apiKey, mode: configuredMode };
+  return configuredMode;
+}
+
+function credentials(): { apiKey: string; mode: OneClickMode } {
+  const apiKey = process.env.ONECLICK_API_KEY?.trim();
+  if (!apiKey) throw new CashbackError(503, "ONECLICK_NOT_CONFIGURED");
+  return { apiKey, mode: getOneClickMode() };
 }
 
 async function requestJson(path: string, init: RequestInit = {}): Promise<{

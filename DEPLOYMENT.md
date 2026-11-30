@@ -109,6 +109,16 @@ another application, create replacement tables there, or reset any production da
 
 Netlify Functions require an explicit `ONECLICK_MODE`; a missing mode disables
 Navio checkout with `ONECLICK_MODE_REQUIRED` rather than silently enabling Sandbox.
+Adding a key to Replit Secrets does not set it in Netlify. In the Netlify site
+environment, set `ONECLICK_API_KEY` with **Functions** scope in the intended deploy
+context, and explicitly set `ONECLICK_MODE` in that same context. Changing an
+environment variable requires a new deploy before existing Functions receive it.
+If an automatic Netlify app URL is unavailable, set `ONECLICK_APP_URL` to the
+canonical HTTPS app address in the Functions environment as well.
+
+The merchant UI reports the specific safe configuration code: missing key,
+missing/invalid mode, rejected or mismatched key, or missing/invalid return URL.
+Never paste the key into chat, source code, or a `VITE_` variable to diagnose this.
 For live Navio collections, set `ONECLICK_MODE=production` with a matching Production
 key in the Netlify Functions environment. Keep the Sandbox key only in a dedicated
 staging/test context with isolated test data. Until the Sandbox end-to-end acceptance
