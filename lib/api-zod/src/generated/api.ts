@@ -436,6 +436,42 @@ export const CreateCashbackMerchantTopupResponse = zod.record(zod.string(), zod.
 
 
 /**
+ * @summary Create an Algerian merchant top-up and OneClick Navio checkout
+ */
+export const createOneClickMerchantTopupBodyAmountMin = 1000;
+export const createOneClickMerchantTopupBodyAmountMax = 500000;
+
+
+
+export const CreateOneClickMerchantTopupBody = zod.object({
+  "amount": zod.number().min(createOneClickMerchantTopupBodyAmountMin).max(createOneClickMerchantTopupBodyAmountMax)
+})
+
+export const CreateOneClickMerchantTopupResponse = zod.object({
+  "id": zod.string(),
+  "reference": zod.string(),
+  "checkoutUrl": zod.string().url()
+})
+
+
+/**
+ * @summary Verify an existing merchant top-up with OneClick Navio
+ */
+export const VerifyOneClickMerchantTopupParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const VerifyOneClickMerchantTopupResponse = zod.object({
+  "id": zod.string(),
+  "reference": zod.string(),
+  "paymentRef": zod.string().nullish(),
+  "status": zod.enum(['pending', 'paid', 'failed', 'expired', 'cancelled']),
+  "amount": zod.number().nullish(),
+  "currency": zod.string().nullish()
+})
+
+
+/**
  * @summary Approve or reject a merchant top-up
  */
 export const decideCashbackMerchantTopupPathIdMax = 100;

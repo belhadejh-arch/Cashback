@@ -1,5 +1,66 @@
 # CASH BACK deployment: Netlify + Neon
 
+## OneClick Navio merchant funding
+
+The existing Express API and Netlify Function handle Navio. No additional server,
+database provider, withdrawal system, telecom recharge or digital-product API is used.
+Existing manual funding methods and Libya's manual form are retained.
+
+Set these **backend / Functions-only** variables in the appropriate Netlify deploy context:
+
+- `ONECLICK_API_KEY`: the Sandbox key for testing, then the Production key for live use.
+- `ONECLICK_MODE=test`: use `production` only together with a Production key.
+- `ONECLICK_APP_URL`: optional canonical HTTPS app address; by default the Function
+  uses Netlify's `DEPLOY_PRIME_URL` / `URL`, never a browser-supplied redirect target.
+- Keep `NEON_DATABASE_URL` pointing to the existing database on the live site.
+
+**Test safety:** run Sandbox checkout on a separate staging/development Neon
+database containing only test accounts. Sandbox confirmations credit test merchant
+balances but do not represent money; never enable Sandbox funding on a live
+database with real merchant accounts. Keep the live Netlify context on
+`ONECLICK_MODE=production`. Test and real collections are shown separately in admin.
+For Replit development, supply `NEON_DEV_DATABASE_URL` for the existing development
+database. Replit's development address is used automatically; elsewhere also set
+an HTTPS `ONECLICK_APP_URL`. Never substitute the production connection.
+
+The account behind the API key must be merchant-validated by OneClick even in Sandbox.
+New Algerian electronic top-ups use OneClick Navio exclusively. The old Chargily
+creation endpoint returns HTTP 410; its signature-checked callback remains only
+for historical orders, which cannot match Navio orders.
+
+The backend validates the key environment using `/v3/validate`, creates a pending
+order before `/v3/ocpay/createLink`, and stores the provider reference and URL.
+After return, `/api/cashback/merchant/oneclick/topups/:id/verify` calls
+`/v3/ocpay/checkPayment/:ref`. Only `CONFIRMED` with the saved amount, DZD currency,
+reference and matching Sandbox flag can credit a balance. The paid marker, reference
+ownership check, balance credit, existing obligation settlement and audit entry
+commit together through the existing Neon transaction and revision retry.
+Repeated verification cannot credit the same order again. The manual admin decision
+endpoint cannot approve gateway orders.
+
+Unknown or timed-out results remain pending without credit. Do not automatically
+repeat `createLink` after a timeout: the provider may have created the link.
+Expired / failed results are terminal and uncredited. Navio documents cancellation
+as `FAILED`, so the UI cannot always distinguish a cancellation from a decline.
+No webhook is assumed: a browser return or a merchant's "Verify payment" button
+triggers server-to-server verification, never a browser success flag.
+
+Funds are collected by the OneClick business account owning the API key.
+Administration shows gross confirmed collections, not a provider account balance
+or a withdrawable balance. Withdraw through the OneClick account under its terms;
+no withdrawal API is assumed or implemented.
+
+### Verification
+
+- `pnpm --filter @workspace/api-server run test:oneclick` tests official request
+  shapes with mocked responses and ledger replay/failure protections. It is **not**
+  a real Sandbox checkout or database-concurrency test.
+- `pnpm --filter @workspace/api-server run test:netlify` packages the Function and
+  checks runtime behavior; database-backed checks require `NEON_DEV_DATABASE_URL`.
+- Final acceptance still requires a real Sandbox 1,000 DZD checkout, return and
+  server verification against the development database, plus failure/cancellation,
+  expiry, concurrent verification and the Libya manual funding regression.
+
 Netlify is the current hosting target for both the frontend and API. The repository is a pnpm workspace; keep the Netlify base directory at the repository root.
 
 ## Netlify: complete application

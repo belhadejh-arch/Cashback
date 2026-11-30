@@ -53,3 +53,9 @@ Thumbs.db
 # Replit
 .cache/
 .local/
+
+# Local credentials must never enter version control.
+.env
+.env.*
+!.env.example
+/generated-artifacts/

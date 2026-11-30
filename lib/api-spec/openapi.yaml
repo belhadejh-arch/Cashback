@@ -1029,7 +1029,7 @@ components:
       type: object
       required: [amount]
       properties:
-        amount: { type: integer, minimum: 1000, maximum: 500000 }
+        amount: { type: number, minimum: 1000, maximum: 500000 }
     OneClickMerchantTopupCheckout:
       type: object
       required: [id, reference, checkoutUrl]

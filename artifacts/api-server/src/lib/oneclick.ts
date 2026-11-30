@@ -121,6 +121,9 @@ export async function createOneClickPaymentLink(input: {
     }),
   });
   const data = body.data;
+  if (!response.ok || body.success !== true) {
+    throw new CashbackError(502, "ONECLICK_CREATE_REJECTED");
+  }
   const paymentLink = data?.paymentLink;
   const paymentRef = String(data?.paymentRef ?? paymentLink?.ref ?? "");
   const amount = Number(paymentLink?.productInfo?.amount);

@@ -44,6 +44,9 @@ export function applyOneClickVerification(
   const now = input.now ?? Date.now();
   const amount = Number(topup.amount);
   const currency = String(topup.currency ?? "");
+  if (!Number.isFinite(amount) || amount < 1000 || currency !== "DZD") {
+    throw new Error("INVALID_STORED_ONECLICK_AMOUNT");
+  }
   const localStatus = String(topup.status ?? "pending").toLowerCase();
   const audit = (action: string, details: Record<string, unknown> = {}) => {
     state.audit ??= [];
@@ -145,7 +148,8 @@ export function applyOneClickVerification(
   }
 
   const merchant = (state.merchants ?? []).find((entry) => entry.id === input.merchantId);
-  if (!merchant || merchant.status !== "active" || merchant.country !== "Algeria") {
+  if (!merchant || merchant.status !== "active" ||
+      !["algeria", "dz", "الجزائر", "algérie"].includes(String(merchant.country ?? "").toLowerCase())) {
     audit("merchant_topup_oneclick_credit_blocked", {
       providerStatus: "confirmed",
       reason: "MERCHANT_NOT_ELIGIBLE",

@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { NavioPayments } from './NavioPayments';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   getGetCashbackSessionQueryKey, useCreateCashbackAdminWithdrawalProofUpload, useDecideCashbackMerchantStoreChange,
@@ -155,7 +156,8 @@ export function MerchantAdminPanel({state,merchants,lang,onRefresh}:MerchantAdmi
     setMaxTopupAmountLyd(value(settings,'maxTopupAmountLyd') == null ? '' : text(settings.maxTopupAmountLyd));
   },[stateRecord]);
   const storeChanges = rows(value(stateRecord,'merchantStoreChangeRequests','storeChangeRequests')).filter(r=>stateOf(r)==='pending');
-  const topups = rows(value(stateRecord,'merchantTopups','topups')).filter(r=>stateOf(r)==='pending');
+  const allTopups = rows(value(stateRecord,'merchantTopups','topups'));
+  const topups = allTopups.filter(r=>stateOf(r)==='pending' && !['oneclick-navio','chargily'].includes(text(r.paymentMethodId)));
   const withdrawals = rows(value(stateRecord,'merchantWithdrawals','withdrawals')).filter(r=>!['paid','rejected'].includes(stateOf(r)));
   const activeMerchants = merchantRows.filter(merchant=>stateOf(merchant)==='active');
   const sumField=(list:Row[],field:string)=>list.reduce((sum,row)=>sum+Number(value(row,field)??0),0);
@@ -310,6 +312,7 @@ export function MerchantAdminPanel({state,merchants,lang,onRefresh}:MerchantAdmi
       <div className="mw-page-heading"><div><div className="mw-kicker">{t.title}</div><h1>{t.title}</h1><p>{t.hint}</p></div><button className="mw-btn" onClick={onRefresh}>{t.refresh}</button></div>
       {busy&&!message?<div className="mw-loading-line" role="status"><span className="mw-skeleton"/>{t.loading}</div>:message?<div className={message===t.error||message===t.reasonNeeded||message===t.saveError?'mw-notice':'mw-banner'} role="status">{message}</div>:null}
       <div className="mw-admin-grid">
+        <NavioPayments orders={allTopups} merchants={merchantRows} lang={lang}/>
         {section(t.commissionTitle,t.commissionHint,<div className="mw-grid">
           <div className="mw-grid" style={{gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,300px),1fr))'}}>
             {currencyTotals.map(summary=><article className="mw-card" key={summary.currency}>

@@ -357,6 +357,43 @@ export interface CashbackMerchantTopupInput {
   objectPath: string;
 }
 
+export interface OneClickMerchantTopupInput {
+  /**
+     * @minimum 1000
+     * @maximum 500000
+     */
+  amount: number;
+}
+
+export interface OneClickMerchantTopupCheckout {
+  id: string;
+  reference: string;
+  checkoutUrl: string;
+}
+
+export type OneClickMerchantTopupVerificationStatus = typeof OneClickMerchantTopupVerificationStatus[keyof typeof OneClickMerchantTopupVerificationStatus];
+
+
+export const OneClickMerchantTopupVerificationStatus = {
+  pending: 'pending',
+  paid: 'paid',
+  failed: 'failed',
+  expired: 'expired',
+  cancelled: 'cancelled',
+} as const;
+
+export interface OneClickMerchantTopupVerification {
+  id: string;
+  reference: string;
+  /** @nullable */
+  paymentRef?: string | null;
+  status: OneClickMerchantTopupVerificationStatus;
+  /** @nullable */
+  amount?: number | null;
+  /** @nullable */
+  currency?: string | null;
+}
+
 export interface CashbackMerchantTopupDecision {
   approved: boolean;
   /**

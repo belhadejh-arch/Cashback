@@ -1,6 +1,6 @@
-# [Project name]
+# CASH BACK
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+CASH BACK maintains customer rewards and merchant funding accounts; production hosting uses Netlify Functions and the existing Neon database.
 
 ## Run & Operate
 
@@ -8,8 +8,9 @@ _Replace the heading above with the project's name, and this line with one sente
 - `pnpm run typecheck` — full typecheck across all packages
 - `pnpm run build` — typecheck + build all packages
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
-- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- Required env: `DATABASE_URL` — Postgres connection string
+- Do not push, replace or reset the existing database as part of payment integration.
+- Required database secrets: `NEON_DEV_DATABASE_URL` in development, `NEON_DATABASE_URL` in production. Do not substitute the production connection for testing.
+- Navio backend configuration and verification steps: `DEPLOYMENT.md`.
 
 ## Stack
 
@@ -34,7 +35,10 @@ _Describe the high-level user-facing capabilities of this app once they exist._
 
 ## User preferences
 
-_Populate as you build — explicit user instructions worth remembering across sessions._
+- OneClick Navio is only for collecting Algerian merchants' balance top-ups. Do not add phone recharge, internet, gift cards or eSIM products.
+- Preserve all existing data, pages, customer/merchant/admin roles, and manual funding methods, including the Libya merchant interface.
+- Withdrawals of Navio collections belong in the owner's OneClick business account, not a simulated in-app withdrawal system.
+- Do not call payment integration complete until a real Sandbox checkout, return, verification and one-time credit have succeeded.
 
 ## Gotchas
 

@@ -9,6 +9,7 @@
     "build:netlify": "node ./build-netlify.mjs",
     "start": "node --enable-source-maps ./dist/index.mjs",
     "test:netlify": "pnpm run build:netlify && node --test --test-force-exit tests/netlify-runtime.test.mjs",
+    "test:oneclick": "node --test tests/oneclick.test.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {

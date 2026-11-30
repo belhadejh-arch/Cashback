@@ -495,6 +495,8 @@ function projectState(
     settings: {
       ...settings,
       platformCommission,
+      maxTopupAmountDzd: state.settings?.maxTopupAmountDzd ?? null,
+      maxTopupAmountLyd: state.settings?.maxTopupAmountLyd ?? null,
       paymentMethods: (state.settings?.paymentMethods ?? []).filter((method: any) =>
         method.active !== false &&
         merchant !== undefined &&

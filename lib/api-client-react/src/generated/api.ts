@@ -10,9 +10,14 @@ import {
   useQuery
 } from '@tanstack/react-query';
 import type {
+  DataTag,
+  DefinedInitialDataOptions,
+  DefinedUseQueryResult,
   MutationFunction,
+  QueryClient,
   QueryFunction,
   QueryKey,
+  UndefinedInitialDataOptions,
   UseMutationOptions,
   UseMutationResult,
   UseQueryOptions,
@@ -58,6 +63,9 @@ import type {
   GetCashbackNotifications200,
   HealthStatus,
   MerchantCommissionRatesUpdate,
+  OneClickMerchantTopupCheckout,
+  OneClickMerchantTopupInput,
+  OneClickMerchantTopupVerification,
   ProfilePhotoFinalizeInput,
   ProfilePhotoResult,
   ProfilePhotoUpload,
@@ -127,7 +135,7 @@ export const getHealthCheckQueryKey = () => {
     }
 
 
-export const getHealthCheckQueryOptions = <TData = Awaited<ReturnType<typeof healthCheck>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof healthCheck>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+export const getHealthCheckQueryOptions = <TData = Awaited<ReturnType<typeof healthCheck>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof healthCheck>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -142,25 +150,49 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof healthCheck>>, TError, TData> & { queryKey: QueryKey }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof healthCheck>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type HealthCheckQueryResult = NonNullable<Awaited<ReturnType<typeof healthCheck>>>
 export type HealthCheckQueryError = ErrorType<unknown>
 
 
+export function useHealthCheck<TData = Awaited<ReturnType<typeof healthCheck>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof healthCheck>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof healthCheck>>,
+          TError,
+          Awaited<ReturnType<typeof healthCheck>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useHealthCheck<TData = Awaited<ReturnType<typeof healthCheck>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof healthCheck>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof healthCheck>>,
+          TError,
+          Awaited<ReturnType<typeof healthCheck>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useHealthCheck<TData = Awaited<ReturnType<typeof healthCheck>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof healthCheck>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * @summary Health check
  */
 
 export function useHealthCheck<TData = Awaited<ReturnType<typeof healthCheck>>, TError = ErrorType<unknown>>(
-  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof healthCheck>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
-
- ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof healthCheck>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getHealthCheckQueryOptions(options)
 
-  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -204,7 +236,7 @@ export const getGetCashbackSessionQueryKey = () => {
     }
 
 
-export const getGetCashbackSessionQueryOptions = <TData = Awaited<ReturnType<typeof getCashbackSession>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getCashbackSession>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+export const getGetCashbackSessionQueryOptions = <TData = Awaited<ReturnType<typeof getCashbackSession>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCashbackSession>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -219,25 +251,49 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCashbackSession>>, TError, TData> & { queryKey: QueryKey }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCashbackSession>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type GetCashbackSessionQueryResult = NonNullable<Awaited<ReturnType<typeof getCashbackSession>>>
 export type GetCashbackSessionQueryError = ErrorType<unknown>
 
 
+export function useGetCashbackSession<TData = Awaited<ReturnType<typeof getCashbackSession>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCashbackSession>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCashbackSession>>,
+          TError,
+          Awaited<ReturnType<typeof getCashbackSession>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCashbackSession<TData = Awaited<ReturnType<typeof getCashbackSession>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCashbackSession>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCashbackSession>>,
+          TError,
+          Awaited<ReturnType<typeof getCashbackSession>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCashbackSession<TData = Awaited<ReturnType<typeof getCashbackSession>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCashbackSession>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * @summary Load the authenticated user's CASH BACK data
  */
 
 export function useGetCashbackSession<TData = Awaited<ReturnType<typeof getCashbackSession>>, TError = ErrorType<unknown>>(
-  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getCashbackSession>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
-
- ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCashbackSession>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetCashbackSessionQueryOptions(options)
 
-  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -281,7 +337,7 @@ export const getCashbackDataHealthQueryKey = () => {
     }
 
 
-export const getCashbackDataHealthQueryOptions = <TData = Awaited<ReturnType<typeof cashbackDataHealth>>, TError = ErrorType<HealthStatus>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof cashbackDataHealth>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+export const getCashbackDataHealthQueryOptions = <TData = Awaited<ReturnType<typeof cashbackDataHealth>>, TError = ErrorType<HealthStatus>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof cashbackDataHealth>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -296,25 +352,49 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof cashbackDataHealth>>, TError, TData> & { queryKey: QueryKey }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof cashbackDataHealth>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type CashbackDataHealthQueryResult = NonNullable<Awaited<ReturnType<typeof cashbackDataHealth>>>
 export type CashbackDataHealthQueryError = ErrorType<HealthStatus>
 
 
+export function useCashbackDataHealth<TData = Awaited<ReturnType<typeof cashbackDataHealth>>, TError = ErrorType<HealthStatus>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof cashbackDataHealth>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof cashbackDataHealth>>,
+          TError,
+          Awaited<ReturnType<typeof cashbackDataHealth>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCashbackDataHealth<TData = Awaited<ReturnType<typeof cashbackDataHealth>>, TError = ErrorType<HealthStatus>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof cashbackDataHealth>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof cashbackDataHealth>>,
+          TError,
+          Awaited<ReturnType<typeof cashbackDataHealth>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCashbackDataHealth<TData = Awaited<ReturnType<typeof cashbackDataHealth>>, TError = ErrorType<HealthStatus>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof cashbackDataHealth>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * @summary Check Neon connectivity without returning account data
  */
 
 export function useCashbackDataHealth<TData = Awaited<ReturnType<typeof cashbackDataHealth>>, TError = ErrorType<HealthStatus>>(
-  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof cashbackDataHealth>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
-
- ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof cashbackDataHealth>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getCashbackDataHealthQueryOptions(options)
 
-  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -404,13 +484,13 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  */
 export const useRegisterCashbackProfile = <TError = ErrorType<unknown>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof registerCashbackProfile>>, TError,RegisterCashbackProfileMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
- ): UseMutationResult<
+ , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof registerCashbackProfile>>,
         TError,
         RegisterCashbackProfileMutationVariables,
         TContext
       > => {
-      return useMutation(getRegisterCashbackProfileMutationOptions(options));
+      return useMutation(getRegisterCashbackProfileMutationOptions(options), queryClient);
     }
 
 export const getCashbackAdminBootstrapStatusUrl = () => {
@@ -446,7 +526,7 @@ export const getCashbackAdminBootstrapStatusQueryKey = () => {
     }
 
 
-export const getCashbackAdminBootstrapStatusQueryOptions = <TData = Awaited<ReturnType<typeof cashbackAdminBootstrapStatus>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof cashbackAdminBootstrapStatus>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+export const getCashbackAdminBootstrapStatusQueryOptions = <TData = Awaited<ReturnType<typeof cashbackAdminBootstrapStatus>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof cashbackAdminBootstrapStatus>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -461,25 +541,49 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof cashbackAdminBootstrapStatus>>, TError, TData> & { queryKey: QueryKey }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof cashbackAdminBootstrapStatus>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type CashbackAdminBootstrapStatusQueryResult = NonNullable<Awaited<ReturnType<typeof cashbackAdminBootstrapStatus>>>
 export type CashbackAdminBootstrapStatusQueryError = ErrorType<unknown>
 
 
+export function useCashbackAdminBootstrapStatus<TData = Awaited<ReturnType<typeof cashbackAdminBootstrapStatus>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof cashbackAdminBootstrapStatus>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof cashbackAdminBootstrapStatus>>,
+          TError,
+          Awaited<ReturnType<typeof cashbackAdminBootstrapStatus>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCashbackAdminBootstrapStatus<TData = Awaited<ReturnType<typeof cashbackAdminBootstrapStatus>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof cashbackAdminBootstrapStatus>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof cashbackAdminBootstrapStatus>>,
+          TError,
+          Awaited<ReturnType<typeof cashbackAdminBootstrapStatus>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCashbackAdminBootstrapStatus<TData = Awaited<ReturnType<typeof cashbackAdminBootstrapStatus>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof cashbackAdminBootstrapStatus>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * @summary Report whether the first administrator can be initialized
  */
 
 export function useCashbackAdminBootstrapStatus<TData = Awaited<ReturnType<typeof cashbackAdminBootstrapStatus>>, TError = ErrorType<unknown>>(
-  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof cashbackAdminBootstrapStatus>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
-
- ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof cashbackAdminBootstrapStatus>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getCashbackAdminBootstrapStatusQueryOptions(options)
 
-  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -569,13 +673,13 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  */
 export const useBootstrapCashbackAdmin = <TError = ErrorType<void>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof bootstrapCashbackAdmin>>, TError,BootstrapCashbackAdminMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
- ): UseMutationResult<
+ , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof bootstrapCashbackAdmin>>,
         TError,
         BootstrapCashbackAdminMutationVariables,
         TContext
       > => {
-      return useMutation(getBootstrapCashbackAdminMutationOptions(options));
+      return useMutation(getBootstrapCashbackAdminMutationOptions(options), queryClient);
     }
 
 export const getLoginCashbackUrl = () => {
@@ -657,13 +761,13 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  */
 export const useLoginCashback = <TError = ErrorType<unknown>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof loginCashback>>, TError,LoginCashbackMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
- ): UseMutationResult<
+ , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof loginCashback>>,
         TError,
         LoginCashbackMutationVariables,
         TContext
       > => {
-      return useMutation(getLoginCashbackMutationOptions(options));
+      return useMutation(getLoginCashbackMutationOptions(options), queryClient);
     }
 
 export const getLogoutCashbackUrl = () => {
@@ -731,13 +835,13 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  */
 export const useLogoutCashback = <TError = ErrorType<unknown>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logoutCashback>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
- ): UseMutationResult<
+ , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof logoutCashback>>,
         TError,
         void,
         TContext
       > => {
-      return useMutation(getLogoutCashbackMutationOptions(options));
+      return useMutation(getLogoutCashbackMutationOptions(options), queryClient);
     }
 
 export const getSubmitCashbackReceiptUrl = () => {
@@ -819,13 +923,13 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  */
 export const useSubmitCashbackReceipt = <TError = ErrorType<unknown>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitCashbackReceipt>>, TError,SubmitCashbackReceiptMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
- ): UseMutationResult<
+ , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof submitCashbackReceipt>>,
         TError,
         SubmitCashbackReceiptMutationVariables,
         TContext
       > => {
-      return useMutation(getSubmitCashbackReceiptMutationOptions(options));
+      return useMutation(getSubmitCashbackReceiptMutationOptions(options), queryClient);
     }
 
 export const getCreateCashbackReceiptPhotoUploadUrl = () => {
@@ -907,13 +1011,13 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  */
 export const useCreateCashbackReceiptPhotoUpload = <TError = ErrorType<unknown>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCashbackReceiptPhotoUpload>>, TError,CreateCashbackReceiptPhotoUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
- ): UseMutationResult<
+ , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof createCashbackReceiptPhotoUpload>>,
         TError,
         CreateCashbackReceiptPhotoUploadMutationVariables,
         TContext
       > => {
-      return useMutation(getCreateCashbackReceiptPhotoUploadMutationOptions(options));
+      return useMutation(getCreateCashbackReceiptPhotoUploadMutationOptions(options), queryClient);
     }
 
 export const getDecideCashbackReceiptUrl = (id: string,) => {
@@ -996,13 +1100,13 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  */
 export const useDecideCashbackReceipt = <TError = ErrorType<unknown>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof decideCashbackReceipt>>, TError,DecideCashbackReceiptMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
- ): UseMutationResult<
+ , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof decideCashbackReceipt>>,
         TError,
         DecideCashbackReceiptMutationVariables,
         TContext
       > => {
-      return useMutation(getDecideCashbackReceiptMutationOptions(options));
+      return useMutation(getDecideCashbackReceiptMutationOptions(options), queryClient);
     }
 
 export const getCancelCashbackReceiptUrl = (id: string,) => {
@@ -1070,13 +1174,13 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  */
 export const useCancelCashbackReceipt = <TError = ErrorType<unknown>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelCashbackReceipt>>, TError,CancelCashbackReceiptMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
- ): UseMutationResult<
+ , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof cancelCashbackReceipt>>,
         TError,
         CancelCashbackReceiptMutationVariables,
         TContext
       > => {
-      return useMutation(getCancelCashbackReceiptMutationOptions(options));
+      return useMutation(getCancelCashbackReceiptMutationOptions(options), queryClient);
     }
 
 export const getDecideCashbackMerchantUrl = (id: string,) => {
@@ -1159,13 +1263,13 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  */
 export const useDecideCashbackMerchant = <TError = ErrorType<unknown>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof decideCashbackMerchant>>, TError,DecideCashbackMerchantMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
- ): UseMutationResult<
+ , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof decideCashbackMerchant>>,
         TError,
         DecideCashbackMerchantMutationVariables,
         TContext
       > => {
-      return useMutation(getDecideCashbackMerchantMutationOptions(options));
+      return useMutation(getDecideCashbackMerchantMutationOptions(options), queryClient);
     }
 
 export const getRateCashbackMerchantUrl = (id: string,) => {
@@ -1248,13 +1352,13 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  */
 export const useRateCashbackMerchant = <TError = ErrorType<unknown>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rateCashbackMerchant>>, TError,RateCashbackMerchantMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
- ): UseMutationResult<
+ , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof rateCashbackMerchant>>,
         TError,
         RateCashbackMerchantMutationVariables,
         TContext
       > => {
-      return useMutation(getRateCashbackMerchantMutationOptions(options));
+      return useMutation(getRateCashbackMerchantMutationOptions(options), queryClient);
     }
 
 export const getCreateCashbackMerchantAssetUploadUrl = () => {
@@ -1336,13 +1440,13 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  */
 export const useCreateCashbackMerchantAssetUpload = <TError = ErrorType<unknown>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCashbackMerchantAssetUpload>>, TError,CreateCashbackMerchantAssetUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
- ): UseMutationResult<
+ , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof createCashbackMerchantAssetUpload>>,
         TError,
         CreateCashbackMerchantAssetUploadMutationVariables,
         TContext
       > => {
-      return useMutation(getCreateCashbackMerchantAssetUploadMutationOptions(options));
+      return useMutation(getCreateCashbackMerchantAssetUploadMutationOptions(options), queryClient);
     }
 
 export const getUpdateCashbackMerchantStoreUrl = () => {
@@ -1424,13 +1528,13 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  */
 export const useUpdateCashbackMerchantStore = <TError = ErrorType<unknown>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateCashbackMerchantStore>>, TError,UpdateCashbackMerchantStoreMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
- ): UseMutationResult<
+ , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof updateCashbackMerchantStore>>,
         TError,
         UpdateCashbackMerchantStoreMutationVariables,
         TContext
       > => {
-      return useMutation(getUpdateCashbackMerchantStoreMutationOptions(options));
+      return useMutation(getUpdateCashbackMerchantStoreMutationOptions(options), queryClient);
     }
 
 export const getCreateCashbackMerchantStoreChangeRequestUrl = () => {
@@ -1512,13 +1616,13 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  */
 export const useCreateCashbackMerchantStoreChangeRequest = <TError = ErrorType<unknown>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCashbackMerchantStoreChangeRequest>>, TError,CreateCashbackMerchantStoreChangeRequestMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
- ): UseMutationResult<
+ , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof createCashbackMerchantStoreChangeRequest>>,
         TError,
         CreateCashbackMerchantStoreChangeRequestMutationVariables,
         TContext
       > => {
-      return useMutation(getCreateCashbackMerchantStoreChangeRequestMutationOptions(options));
+      return useMutation(getCreateCashbackMerchantStoreChangeRequestMutationOptions(options), queryClient);
     }
 
 export const getDecideCashbackMerchantStoreChangeUrl = (id: string,) => {
@@ -1601,13 +1705,13 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  */
 export const useDecideCashbackMerchantStoreChange = <TError = ErrorType<unknown>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof decideCashbackMerchantStoreChange>>, TError,DecideCashbackMerchantStoreChangeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
- ): UseMutationResult<
+ , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof decideCashbackMerchantStoreChange>>,
         TError,
         DecideCashbackMerchantStoreChangeMutationVariables,
         TContext
       > => {
-      return useMutation(getDecideCashbackMerchantStoreChangeMutationOptions(options));
+      return useMutation(getDecideCashbackMerchantStoreChangeMutationOptions(options), queryClient);
     }
 
 export const getCreateCashbackMerchantTopupUrl = () => {
@@ -1689,13 +1793,175 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  */
 export const useCreateCashbackMerchantTopup = <TError = ErrorType<unknown>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCashbackMerchantTopup>>, TError,CreateCashbackMerchantTopupMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
- ): UseMutationResult<
+ , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof createCashbackMerchantTopup>>,
         TError,
         CreateCashbackMerchantTopupMutationVariables,
         TContext
       > => {
-      return useMutation(getCreateCashbackMerchantTopupMutationOptions(options));
+      return useMutation(getCreateCashbackMerchantTopupMutationOptions(options), queryClient);
+    }
+
+export const getCreateOneClickMerchantTopupUrl = () => {
+
+
+
+
+  return `/api/cashback/merchant/oneclick/topups`
+}
+
+/**
+ * @summary Create an Algerian merchant top-up and OneClick Navio checkout
+ */
+export const createOneClickMerchantTopup = async (oneClickMerchantTopupInput: OneClickMerchantTopupInput, options?: Parameters<typeof customFetch>[1]): Promise<OneClickMerchantTopupCheckout> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<OneClickMerchantTopupCheckout>(getCreateOneClickMerchantTopupUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(oneClickMerchantTopupInput)
+  }
+);}
+
+
+
+
+
+export const getCreateOneClickMerchantTopupMutationKey = () => ['createOneClickMerchantTopup'] as const;
+
+export const getCreateOneClickMerchantTopupMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createOneClickMerchantTopup>>, TError,CreateOneClickMerchantTopupMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createOneClickMerchantTopup>>, TError,CreateOneClickMerchantTopupMutationVariables, TContext> => {
+
+const mutationKey = getCreateOneClickMerchantTopupMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createOneClickMerchantTopup>>, CreateOneClickMerchantTopupMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createOneClickMerchantTopup(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateOneClickMerchantTopupMutationResult = NonNullable<Awaited<ReturnType<typeof createOneClickMerchantTopup>>>
+    export type CreateOneClickMerchantTopupMutationBody = BodyType<OneClickMerchantTopupInput>
+    export type CreateOneClickMerchantTopupMutationError = ErrorType<unknown>
+    export type CreateOneClickMerchantTopupMutationVariables = {data: BodyType<OneClickMerchantTopupInput>}
+
+    /**
+ * @summary Create an Algerian merchant top-up and OneClick Navio checkout
+ */
+export const useCreateOneClickMerchantTopup = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createOneClickMerchantTopup>>, TError,CreateOneClickMerchantTopupMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createOneClickMerchantTopup>>,
+        TError,
+        CreateOneClickMerchantTopupMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateOneClickMerchantTopupMutationOptions(options), queryClient);
+    }
+
+export const getVerifyOneClickMerchantTopupUrl = (id: string,) => {
+
+
+
+
+  return `/api/cashback/merchant/oneclick/topups/${id}/verify`
+}
+
+/**
+ * @summary Verify an existing merchant top-up with OneClick Navio
+ */
+export const verifyOneClickMerchantTopup = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<OneClickMerchantTopupVerification> => {
+
+  return customFetch<OneClickMerchantTopupVerification>(getVerifyOneClickMerchantTopupUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getVerifyOneClickMerchantTopupMutationKey = () => ['verifyOneClickMerchantTopup'] as const;
+
+export const getVerifyOneClickMerchantTopupMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof verifyOneClickMerchantTopup>>, TError,VerifyOneClickMerchantTopupMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof verifyOneClickMerchantTopup>>, TError,VerifyOneClickMerchantTopupMutationVariables, TContext> => {
+
+const mutationKey = getVerifyOneClickMerchantTopupMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof verifyOneClickMerchantTopup>>, VerifyOneClickMerchantTopupMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  verifyOneClickMerchantTopup(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type VerifyOneClickMerchantTopupMutationResult = NonNullable<Awaited<ReturnType<typeof verifyOneClickMerchantTopup>>>
+
+    export type VerifyOneClickMerchantTopupMutationError = ErrorType<unknown>
+    export type VerifyOneClickMerchantTopupMutationVariables = {id: string}
+
+    /**
+ * @summary Verify an existing merchant top-up with OneClick Navio
+ */
+export const useVerifyOneClickMerchantTopup = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof verifyOneClickMerchantTopup>>, TError,VerifyOneClickMerchantTopupMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof verifyOneClickMerchantTopup>>,
+        TError,
+        VerifyOneClickMerchantTopupMutationVariables,
+        TContext
+      > => {
+      return useMutation(getVerifyOneClickMerchantTopupMutationOptions(options), queryClient);
     }
 
 export const getDecideCashbackMerchantTopupUrl = (id: string,) => {
@@ -1778,13 +2044,13 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  */
 export const useDecideCashbackMerchantTopup = <TError = ErrorType<unknown>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof decideCashbackMerchantTopup>>, TError,DecideCashbackMerchantTopupMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
- ): UseMutationResult<
+ , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof decideCashbackMerchantTopup>>,
         TError,
         DecideCashbackMerchantTopupMutationVariables,
         TContext
       > => {
-      return useMutation(getDecideCashbackMerchantTopupMutationOptions(options));
+      return useMutation(getDecideCashbackMerchantTopupMutationOptions(options), queryClient);
     }
 
 export const getCreateCashbackMerchantWithdrawalUrl = () => {
@@ -1866,13 +2132,13 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  */
 export const useCreateCashbackMerchantWithdrawal = <TError = ErrorType<unknown>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCashbackMerchantWithdrawal>>, TError,CreateCashbackMerchantWithdrawalMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
- ): UseMutationResult<
+ , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof createCashbackMerchantWithdrawal>>,
         TError,
         CreateCashbackMerchantWithdrawalMutationVariables,
         TContext
       > => {
-      return useMutation(getCreateCashbackMerchantWithdrawalMutationOptions(options));
+      return useMutation(getCreateCashbackMerchantWithdrawalMutationOptions(options), queryClient);
     }
 
 export const getUpdateCashbackMerchantWithdrawalUrl = (id: string,) => {
@@ -1955,13 +2221,13 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  */
 export const useUpdateCashbackMerchantWithdrawal = <TError = ErrorType<unknown>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateCashbackMerchantWithdrawal>>, TError,UpdateCashbackMerchantWithdrawalMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
- ): UseMutationResult<
+ , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof updateCashbackMerchantWithdrawal>>,
         TError,
         UpdateCashbackMerchantWithdrawalMutationVariables,
         TContext
       > => {
-      return useMutation(getUpdateCashbackMerchantWithdrawalMutationOptions(options));
+      return useMutation(getUpdateCashbackMerchantWithdrawalMutationOptions(options), queryClient);
     }
 
 export const getCreateCashbackAdminWithdrawalProofUploadUrl = (id: string,) => {
@@ -2044,13 +2310,13 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  */
 export const useCreateCashbackAdminWithdrawalProofUpload = <TError = ErrorType<unknown>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCashbackAdminWithdrawalProofUpload>>, TError,CreateCashbackAdminWithdrawalProofUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
- ): UseMutationResult<
+ , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof createCashbackAdminWithdrawalProofUpload>>,
         TError,
         CreateCashbackAdminWithdrawalProofUploadMutationVariables,
         TContext
       > => {
-      return useMutation(getCreateCashbackAdminWithdrawalProofUploadMutationOptions(options));
+      return useMutation(getCreateCashbackAdminWithdrawalProofUploadMutationOptions(options), queryClient);
     }
 
 export const getUpdateCashbackPaymentMethodsUrl = () => {
@@ -2132,13 +2398,13 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  */
 export const useUpdateCashbackPaymentMethods = <TError = ErrorType<unknown>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateCashbackPaymentMethods>>, TError,UpdateCashbackPaymentMethodsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
- ): UseMutationResult<
+ , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof updateCashbackPaymentMethods>>,
         TError,
         UpdateCashbackPaymentMethodsMutationVariables,
         TContext
       > => {
-      return useMutation(getUpdateCashbackPaymentMethodsMutationOptions(options));
+      return useMutation(getUpdateCashbackPaymentMethodsMutationOptions(options), queryClient);
     }
 
 export const getGetCashbackNotificationsUrl = () => {
@@ -2174,7 +2440,7 @@ export const getGetCashbackNotificationsQueryKey = () => {
     }
 
 
-export const getGetCashbackNotificationsQueryOptions = <TData = Awaited<ReturnType<typeof getCashbackNotifications>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getCashbackNotifications>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+export const getGetCashbackNotificationsQueryOptions = <TData = Awaited<ReturnType<typeof getCashbackNotifications>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCashbackNotifications>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -2189,25 +2455,49 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCashbackNotifications>>, TError, TData> & { queryKey: QueryKey }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCashbackNotifications>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type GetCashbackNotificationsQueryResult = NonNullable<Awaited<ReturnType<typeof getCashbackNotifications>>>
 export type GetCashbackNotificationsQueryError = ErrorType<unknown>
 
 
+export function useGetCashbackNotifications<TData = Awaited<ReturnType<typeof getCashbackNotifications>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCashbackNotifications>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCashbackNotifications>>,
+          TError,
+          Awaited<ReturnType<typeof getCashbackNotifications>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCashbackNotifications<TData = Awaited<ReturnType<typeof getCashbackNotifications>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCashbackNotifications>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCashbackNotifications>>,
+          TError,
+          Awaited<ReturnType<typeof getCashbackNotifications>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCashbackNotifications<TData = Awaited<ReturnType<typeof getCashbackNotifications>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCashbackNotifications>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * @summary List notifications for the authenticated account
  */
 
 export function useGetCashbackNotifications<TData = Awaited<ReturnType<typeof getCashbackNotifications>>, TError = ErrorType<unknown>>(
-  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getCashbackNotifications>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
-
- ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCashbackNotifications>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetCashbackNotificationsQueryOptions(options)
 
-  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -2283,13 +2573,13 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  */
 export const useMarkCashbackNotificationsRead = <TError = ErrorType<unknown>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markCashbackNotificationsRead>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
- ): UseMutationResult<
+ , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof markCashbackNotificationsRead>>,
         TError,
         void,
         TContext
       > => {
-      return useMutation(getMarkCashbackNotificationsReadMutationOptions(options));
+      return useMutation(getMarkCashbackNotificationsReadMutationOptions(options), queryClient);
     }
 
 export const getMarkCashbackMerchantNotificationsReadUrl = () => {
@@ -2357,13 +2647,13 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  */
 export const useMarkCashbackMerchantNotificationsRead = <TError = ErrorType<unknown>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markCashbackMerchantNotificationsRead>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
- ): UseMutationResult<
+ , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof markCashbackMerchantNotificationsRead>>,
         TError,
         void,
         TContext
       > => {
-      return useMutation(getMarkCashbackMerchantNotificationsReadMutationOptions(options));
+      return useMutation(getMarkCashbackMerchantNotificationsReadMutationOptions(options), queryClient);
     }
 
 export const getCreateCashbackPaymentSessionUrl = () => {
@@ -2445,13 +2735,13 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  */
 export const useCreateCashbackPaymentSession = <TError = ErrorType<unknown>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCashbackPaymentSession>>, TError,CreateCashbackPaymentSessionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
- ): UseMutationResult<
+ , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof createCashbackPaymentSession>>,
         TError,
         CreateCashbackPaymentSessionMutationVariables,
         TContext
       > => {
-      return useMutation(getCreateCashbackPaymentSessionMutationOptions(options));
+      return useMutation(getCreateCashbackPaymentSessionMutationOptions(options), queryClient);
     }
 
 export const getRedeemMerchantCashbackUrl = () => {
@@ -2533,13 +2823,13 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  */
 export const useRedeemMerchantCashback = <TError = ErrorType<unknown>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof redeemMerchantCashback>>, TError,RedeemMerchantCashbackMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
- ): UseMutationResult<
+ , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof redeemMerchantCashback>>,
         TError,
         RedeemMerchantCashbackMutationVariables,
         TContext
       > => {
-      return useMutation(getRedeemMerchantCashbackMutationOptions(options));
+      return useMutation(getRedeemMerchantCashbackMutationOptions(options), queryClient);
     }
 
 export const getReverseCashbackPaymentUrl = (id: string,) => {
@@ -2622,13 +2912,13 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  */
 export const useReverseCashbackPayment = <TError = ErrorType<unknown>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reverseCashbackPayment>>, TError,ReverseCashbackPaymentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
- ): UseMutationResult<
+ , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof reverseCashbackPayment>>,
         TError,
         ReverseCashbackPaymentMutationVariables,
         TContext
       > => {
-      return useMutation(getReverseCashbackPaymentMutationOptions(options));
+      return useMutation(getReverseCashbackPaymentMutationOptions(options), queryClient);
     }
 
 export const getUpdateCashbackPreferencesUrl = () => {
@@ -2710,13 +3000,13 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  */
 export const useUpdateCashbackPreferences = <TError = ErrorType<unknown>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateCashbackPreferences>>, TError,UpdateCashbackPreferencesMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
- ): UseMutationResult<
+ , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof updateCashbackPreferences>>,
         TError,
         UpdateCashbackPreferencesMutationVariables,
         TContext
       > => {
-      return useMutation(getUpdateCashbackPreferencesMutationOptions(options));
+      return useMutation(getUpdateCashbackPreferencesMutationOptions(options), queryClient);
     }
 
 export const getCreateCashbackProfilePhotoUploadUrl = () => {
@@ -2798,13 +3088,13 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  */
 export const useCreateCashbackProfilePhotoUpload = <TError = ErrorType<unknown>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCashbackProfilePhotoUpload>>, TError,CreateCashbackProfilePhotoUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
- ): UseMutationResult<
+ , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof createCashbackProfilePhotoUpload>>,
         TError,
         CreateCashbackProfilePhotoUploadMutationVariables,
         TContext
       > => {
-      return useMutation(getCreateCashbackProfilePhotoUploadMutationOptions(options));
+      return useMutation(getCreateCashbackProfilePhotoUploadMutationOptions(options), queryClient);
     }
 
 export const getSaveCashbackProfilePhotoUrl = () => {
@@ -2886,13 +3176,13 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  */
 export const useSaveCashbackProfilePhoto = <TError = ErrorType<unknown>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveCashbackProfilePhoto>>, TError,SaveCashbackProfilePhotoMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
- ): UseMutationResult<
+ , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof saveCashbackProfilePhoto>>,
         TError,
         SaveCashbackProfilePhotoMutationVariables,
         TContext
       > => {
-      return useMutation(getSaveCashbackProfilePhotoMutationOptions(options));
+      return useMutation(getSaveCashbackProfilePhotoMutationOptions(options), queryClient);
     }
 
 export const getGetCashbackProfilePhotoUrl = () => {
@@ -2928,7 +3218,7 @@ export const getGetCashbackProfilePhotoQueryKey = () => {
     }
 
 
-export const getGetCashbackProfilePhotoQueryOptions = <TData = Awaited<ReturnType<typeof getCashbackProfilePhoto>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getCashbackProfilePhoto>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+export const getGetCashbackProfilePhotoQueryOptions = <TData = Awaited<ReturnType<typeof getCashbackProfilePhoto>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCashbackProfilePhoto>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -2943,25 +3233,49 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCashbackProfilePhoto>>, TError, TData> & { queryKey: QueryKey }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCashbackProfilePhoto>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type GetCashbackProfilePhotoQueryResult = NonNullable<Awaited<ReturnType<typeof getCashbackProfilePhoto>>>
 export type GetCashbackProfilePhotoQueryError = ErrorType<unknown>
 
 
+export function useGetCashbackProfilePhoto<TData = Awaited<ReturnType<typeof getCashbackProfilePhoto>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCashbackProfilePhoto>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCashbackProfilePhoto>>,
+          TError,
+          Awaited<ReturnType<typeof getCashbackProfilePhoto>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCashbackProfilePhoto<TData = Awaited<ReturnType<typeof getCashbackProfilePhoto>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCashbackProfilePhoto>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCashbackProfilePhoto>>,
+          TError,
+          Awaited<ReturnType<typeof getCashbackProfilePhoto>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCashbackProfilePhoto<TData = Awaited<ReturnType<typeof getCashbackProfilePhoto>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCashbackProfilePhoto>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * @summary Read the authenticated user's private profile photo
  */
 
 export function useGetCashbackProfilePhoto<TData = Awaited<ReturnType<typeof getCashbackProfilePhoto>>, TError = ErrorType<unknown>>(
-  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getCashbackProfilePhoto>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
-
- ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCashbackProfilePhoto>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetCashbackProfilePhotoQueryOptions(options)
 
-  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -3051,13 +3365,13 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  */
 export const useUpdateCashbackRate = <TError = ErrorType<unknown>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateCashbackRate>>, TError,UpdateCashbackRateMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
- ): UseMutationResult<
+ , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof updateCashbackRate>>,
         TError,
         UpdateCashbackRateMutationVariables,
         TContext
       > => {
-      return useMutation(getUpdateCashbackRateMutationOptions(options));
+      return useMutation(getUpdateCashbackRateMutationOptions(options), queryClient);
     }
 
 export const getUpdateCashbackMerchantCommissionRatesUrl = (id: string,) => {
@@ -3140,13 +3454,13 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  */
 export const useUpdateCashbackMerchantCommissionRates = <TError = ErrorType<unknown>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateCashbackMerchantCommissionRates>>, TError,UpdateCashbackMerchantCommissionRatesMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
- ): UseMutationResult<
+ , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof updateCashbackMerchantCommissionRates>>,
         TError,
         UpdateCashbackMerchantCommissionRatesMutationVariables,
         TContext
       > => {
-      return useMutation(getUpdateCashbackMerchantCommissionRatesMutationOptions(options));
+      return useMutation(getUpdateCashbackMerchantCommissionRatesMutationOptions(options), queryClient);
     }
 
 export const getUpdateCashbackCustomerStatusUrl = (id: string,) => {
@@ -3229,13 +3543,13 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  */
 export const useUpdateCashbackCustomerStatus = <TError = ErrorType<unknown>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateCashbackCustomerStatus>>, TError,UpdateCashbackCustomerStatusMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
- ): UseMutationResult<
+ , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof updateCashbackCustomerStatus>>,
         TError,
         UpdateCashbackCustomerStatusMutationVariables,
         TContext
       > => {
-      return useMutation(getUpdateCashbackCustomerStatusMutationOptions(options));
+      return useMutation(getUpdateCashbackCustomerStatusMutationOptions(options), queryClient);
     }
 
 export const getUpdateCashbackMerchantStatusUrl = (id: string,) => {
@@ -3318,13 +3632,13 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  */
 export const useUpdateCashbackMerchantStatus = <TError = ErrorType<unknown>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateCashbackMerchantStatus>>, TError,UpdateCashbackMerchantStatusMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
- ): UseMutationResult<
+ , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof updateCashbackMerchantStatus>>,
         TError,
         UpdateCashbackMerchantStatusMutationVariables,
         TContext
       > => {
-      return useMutation(getUpdateCashbackMerchantStatusMutationOptions(options));
+      return useMutation(getUpdateCashbackMerchantStatusMutationOptions(options), queryClient);
     }
 
 export const getUpdateCashbackMerchantCategoryUrl = (id: string,) => {
@@ -3407,13 +3721,13 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  */
 export const useUpdateCashbackMerchantCategory = <TError = ErrorType<unknown>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateCashbackMerchantCategory>>, TError,UpdateCashbackMerchantCategoryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
- ): UseMutationResult<
+ , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof updateCashbackMerchantCategory>>,
         TError,
         UpdateCashbackMerchantCategoryMutationVariables,
         TContext
       > => {
-      return useMutation(getUpdateCashbackMerchantCategoryMutationOptions(options));
+      return useMutation(getUpdateCashbackMerchantCategoryMutationOptions(options), queryClient);
     }
 
 export const getRotateCashbackMerchantQrUrl = (id: string,) => {
@@ -3481,13 +3795,13 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  */
 export const useRotateCashbackMerchantQr = <TError = ErrorType<unknown>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rotateCashbackMerchantQr>>, TError,RotateCashbackMerchantQrMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
- ): UseMutationResult<
+ , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof rotateCashbackMerchantQr>>,
         TError,
         RotateCashbackMerchantQrMutationVariables,
         TContext
       > => {
-      return useMutation(getRotateCashbackMerchantQrMutationOptions(options));
+      return useMutation(getRotateCashbackMerchantQrMutationOptions(options), queryClient);
     }
 
 export const getUpdateCashbackSystemSettingsUrl = () => {
@@ -3569,13 +3883,13 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  */
 export const useUpdateCashbackSystemSettings = <TError = ErrorType<unknown>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateCashbackSystemSettings>>, TError,UpdateCashbackSystemSettingsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
- ): UseMutationResult<
+ , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof updateCashbackSystemSettings>>,
         TError,
         UpdateCashbackSystemSettingsMutationVariables,
         TContext
       > => {
-      return useMutation(getUpdateCashbackSystemSettingsMutationOptions(options));
+      return useMutation(getUpdateCashbackSystemSettingsMutationOptions(options), queryClient);
     }
 
 export const getUpdateCashbackCategoriesUrl = () => {
@@ -3657,13 +3971,13 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  */
 export const useUpdateCashbackCategories = <TError = ErrorType<unknown>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateCashbackCategories>>, TError,UpdateCashbackCategoriesMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
- ): UseMutationResult<
+ , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof updateCashbackCategories>>,
         TError,
         UpdateCashbackCategoriesMutationVariables,
         TContext
       > => {
-      return useMutation(getUpdateCashbackCategoriesMutationOptions(options));
+      return useMutation(getUpdateCashbackCategoriesMutationOptions(options), queryClient);
     }
 
 export const getGetCashbackMediaUrl = (id: string,) => {
@@ -3699,7 +4013,7 @@ export const getGetCashbackMediaQueryKey = (id: string,) => {
     }
 
 
-export const getGetCashbackMediaQueryOptions = <TData = Awaited<ReturnType<typeof getCashbackMedia>>, TError = ErrorType<unknown>>(id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getCashbackMedia>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+export const getGetCashbackMediaQueryOptions = <TData = Awaited<ReturnType<typeof getCashbackMedia>>, TError = ErrorType<unknown>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCashbackMedia>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -3714,25 +4028,49 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCashbackMedia>>, TError, TData> & { queryKey: QueryKey }
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCashbackMedia>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type GetCashbackMediaQueryResult = NonNullable<Awaited<ReturnType<typeof getCashbackMedia>>>
 export type GetCashbackMediaQueryError = ErrorType<unknown>
 
 
+export function useGetCashbackMedia<TData = Awaited<ReturnType<typeof getCashbackMedia>>, TError = ErrorType<unknown>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCashbackMedia>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCashbackMedia>>,
+          TError,
+          Awaited<ReturnType<typeof getCashbackMedia>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCashbackMedia<TData = Awaited<ReturnType<typeof getCashbackMedia>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCashbackMedia>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCashbackMedia>>,
+          TError,
+          Awaited<ReturnType<typeof getCashbackMedia>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCashbackMedia<TData = Awaited<ReturnType<typeof getCashbackMedia>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCashbackMedia>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * @summary Read an image belonging to the authenticated account
  */
 
 export function useGetCashbackMedia<TData = Awaited<ReturnType<typeof getCashbackMedia>>, TError = ErrorType<unknown>>(
- id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getCashbackMedia>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
-
- ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCashbackMedia>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetCashbackMediaQueryOptions(id,options)
 
-  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

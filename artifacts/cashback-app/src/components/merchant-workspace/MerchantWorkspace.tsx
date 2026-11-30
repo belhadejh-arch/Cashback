@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { deliverFile } from '../../lib/fileDelivery';
 import './merchant-workspace.css';
+import { NavioTopup } from './NavioTopup';
 
 type Lang = 'ar' | 'en' | 'fr';
 type Theme = 'dark' | 'light';
@@ -293,16 +294,6 @@ export function MerchantWorkspace(props: MerchantWorkspaceProps) {
     }, 10_000);
     return () => window.clearInterval(timer);
   }, [queryClient]);
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('topup') === 'success') {
-      setMessage(t.topupSuccess);
-      window.history.replaceState({}, '', window.location.pathname);
-    } else if (params.get('topup') === 'failed') {
-      setMessage(t.topupFailed);
-      window.history.replaceState({}, '', window.location.pathname);
-    }
-  }, [t]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [message, setMessage] = useState('');
   const [search, setSearch] = useState('');
@@ -506,36 +497,6 @@ export function MerchantWorkspace(props: MerchantWorkspaceProps) {
       invalidating(); setForm({}); setProof(null); setMessage(t.submitted);
     } catch (error) { setMessage(friendlyApiError(error)); } finally { setBusy(false); }
   };
-  const requestChargilyTopup = async (event: FormEvent) => {
-    event.preventDefault(); setBusy(true); setMessage('');
-    const amount = num(form.amount);
-    const minAmount = Math.max(1000, topupMinimum);
-    if (!amount || amount < minAmount) {
-      setBusy(false);
-      setMessage(t.minimumError);
-      return;
-    }
-    if (topupMaximum !== undefined && amount > topupMaximum) {
-      setBusy(false);
-      setMessage(t.maximumError);
-      return;
-    }
-    try {
-      const res = await fetch('/api/cashback/merchant/chargily/checkout', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ amount }),
-      });
-      const data = await res.json();
-      if (!res.ok || !data.checkoutUrl) {
-        throw new Error(data.error || 'CHARGILY_CHECKOUT_FAILED');
-      }
-      window.location.href = data.checkoutUrl;
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : t.error);
-      setBusy(false);
-    }
-  };
   const methods = asRows(settingsRecord.paymentMethods)
     .filter(r => r.active !== false && countryCode(r.country) === merchantCountry);
   const selectedMethod = methods.find(method => str(method.id) === form.paymentMethodId);
@@ -714,20 +675,10 @@ export function MerchantWorkspace(props: MerchantWorkspaceProps) {
     </>;
     if (currentPath === '/merchant/topups') return <>
       {heading(t.topups,t.topupsHint)}
-      <section className="mw-card"><div className="mw-card-head"><div><h2>{t.requestTopup}</h2><p>{merchantCountry === 'Algeria' ? t.algeriaOnlyTopup : t.topupBalanceHint}</p></div><ArrowDownToLine size={18}/></div>
-        {merchantCountry === 'Algeria' ? (
-          <form className="mw-form-grid" onSubmit={requestChargilyTopup}>
-            <Field label={t.amountLabel}>
-              <input type="number" min={Math.max(1000, topupMinimum)} max={topupMaximum} step="0.01" className="mw-input" value={form.amount ?? ''} onChange={e=>setForm({...form,amount:e.target.value})} required data-testid="input-chargily-amount"/>
-              <small>{t.topupMinimum}: {money(Math.max(1000, topupMinimum))} · {topupMaximum === undefined ? t.noMaximum : `${t.topupMaximumLabel}: {money(topupMaximum)}`}</small>
-            </Field>
-            <div className="span-2" style={{background: 'hsl(var(--primary)/0.08)', padding: '14px', borderRadius: '12px', border: '1px solid hsl(var(--primary)/0.2)'}}>
-              <strong>{t.chargilyPay}</strong>
-              <p style={{margin: '6px 0 0', fontSize: '13px', color: 'hsl(var(--muted-foreground))'}}>{t.algeriaOnlyTopup}</p>
-            </div>
-            <button className="mw-btn mw-btn-primary span-2" disabled={busy} data-testid="button-chargily-pay">{t.payWithChargily}</button>
-          </form>
-        ) : (
+      {merchantCountry === 'Algeria' && <><NavioTopup lang={lang} balance={fundedBalance} minimum={topupMinimum}
+        maximum={topupMaximum} orders={topups} onRefresh={invalidating}/><div style={{height:14}}/></>}
+      <section className="mw-card"><div className="mw-card-head"><div><h2>{t.requestTopup}</h2><p>{t.topupBalanceHint}</p></div><ArrowDownToLine size={18}/></div>
+        {(
           !methods.length ? <div className="mw-banner">{t.noMethods}</div> : <form className="mw-form-grid" onSubmit={requestTopup}>
             <Field label={t.amountLabel}><input type="number" min={topupMinimum} max={topupMaximum} step="0.01" className="mw-input" value={form.amount ?? ''} onChange={e=>setForm({...form,amount:e.target.value})} required/><small>{t.topupMinimum}: {money(topupMinimum)} · {topupMaximum === undefined ? t.noMaximum : `${t.topupMaximumLabel}: ${money(topupMaximum)}`}</small></Field>
             <Field label={t.paymentMethod}><select className="mw-select" value={form.paymentMethodId ?? ''} onChange={e=>setForm({...form,paymentMethodId:e.target.value})} required><option value="">—</option>{methods.map(m=><option key={str(m.id)} value={str(m.id)}>{str(m.name)} · {countryLabel(m.country)}</option>)}</select></Field>
