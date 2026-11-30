@@ -38,7 +38,7 @@ _Describe the high-level user-facing capabilities of this app once they exist._
 - OneClick Navio is only for collecting Algerian merchants' balance top-ups. Do not add phone recharge, internet, gift cards or eSIM products.
 - Preserve all existing data, pages, customer/merchant/admin roles, and manual funding methods, including the Libya merchant interface.
 - Withdrawals of Navio collections belong in the owner's OneClick business account, not a simulated in-app withdrawal system.
-- Do not call payment integration complete until a real Sandbox checkout, return, verification and one-time credit have succeeded.
+- The user now wants real, operational Navio payments only, not Sandbox/payment test transactions. Published environments must reject Sandbox mode and keys. Do not initiate a charge or claim a real payment succeeded without provider confirmation.
 
 ## Gotchas
 

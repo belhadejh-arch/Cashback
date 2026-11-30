@@ -25,13 +25,14 @@ let validatedKey:
   | undefined;
 
 export function getOneClickMode(): OneClickMode {
-  if (process.env.CASHBACK_RUNTIME === "netlify" && !process.env.ONECLICK_MODE?.trim()) {
-    // A live deployment must not silently inherit the development Sandbox default.
-    throw new CashbackError(503, "ONECLICK_MODE_REQUIRED");
-  }
-  const configuredMode = (process.env.ONECLICK_MODE ?? "test").trim().toLowerCase();
+  // Key-only deployments are live by default, never implicitly Sandbox.
+  const configuredMode = process.env.ONECLICK_MODE?.trim().toLowerCase() || "production";
   if (configuredMode !== "test" && configuredMode !== "production") {
     throw new CashbackError(503, "ONECLICK_MODE_INVALID");
+  }
+  if (configuredMode !== "production" &&
+      (process.env.CASHBACK_RUNTIME === "netlify" || process.env.NODE_ENV === "production")) {
+    throw new CashbackError(503, "ONECLICK_PRODUCTION_REQUIRED");
   }
   return configuredMode;
 }
@@ -85,6 +86,10 @@ async function ensureKeyMode(): Promise<OneClickMode> {
   const { response, body } = await requestJson("/v3/validate");
   const keyInfo = body.data?.apiKey;
   const expectedType = mode === "test" ? "SANDBOX" : "PRODUCTION";
+  if (response.ok && body.success === true && mode === "production" &&
+      String(keyInfo?.type ?? "").toUpperCase() === "SANDBOX") {
+    throw new CashbackError(503, "ONECLICK_PRODUCTION_KEY_REQUIRED");
+  }
   if (
     !response.ok ||
     body.success !== true ||

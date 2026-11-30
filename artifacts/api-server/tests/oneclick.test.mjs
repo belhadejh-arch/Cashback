@@ -195,7 +195,7 @@ test("Navio amounts are whole DZD, not fractional DZD", async () => {
     assert.equal(CreateOneClickMerchantTopupBody.safeParse({ amount }).success, false);
   }
 });
-test("Netlify refuses an implicit Sandbox default when payment mode is missing", async () => {
+test("Netlify defaults to Production with a key-only configuration and refuses Sandbox", async () => {
   const original = {
     key: process.env.ONECLICK_API_KEY,
     mode: process.env.ONECLICK_MODE,
@@ -205,7 +205,9 @@ test("Netlify refuses an implicit Sandbox default when payment mode is missing",
     process.env.ONECLICK_API_KEY = `unit-test-only-${randomUUID()}`;
     process.env.CASHBACK_RUNTIME = "netlify";
     delete process.env.ONECLICK_MODE;
-    await assert.rejects(checkOneClickPayment(paymentRef), /ONECLICK_MODE_REQUIRED/);
+    assert.equal(getOneClickMode(), "production");
+    process.env.ONECLICK_MODE = "test";
+    assert.throws(getOneClickMode, /ONECLICK_PRODUCTION_REQUIRED/);
   } finally {
     for (const [name, value] of [
       ["ONECLICK_API_KEY", original.key],
@@ -222,14 +224,14 @@ test("creation and verification share strict, normalized payment-mode settings",
   const originalRuntime = process.env.CASHBACK_RUNTIME;
   try {
     process.env.CASHBACK_RUNTIME = "netlify";
-    for (const [configured, expected] of [[" TEST ", "test"], [" Production ", "production"]]) {
+    for (const [configured, expected] of [[" PRODUCTION ", "production"], [" Production ", "production"]]) {
       process.env.ONECLICK_MODE = configured;
       assert.equal(getOneClickMode(), expected);
     }
     process.env.ONECLICK_MODE = "live";
     assert.throws(getOneClickMode, /ONECLICK_MODE_INVALID/);
     process.env.ONECLICK_MODE = " ";
-    assert.throws(getOneClickMode, /ONECLICK_MODE_REQUIRED/);
+    assert.equal(getOneClickMode(), "production");
   } finally {
     if (originalMode === undefined) delete process.env.ONECLICK_MODE;
     else process.env.ONECLICK_MODE = originalMode;
@@ -240,7 +242,7 @@ test("creation and verification share strict, normalized payment-mode settings",
 test("Navio configuration failures identify the missing setting in every language without exposing diagnostics", () => {
   for (const code of [
     "ONECLICK_NOT_CONFIGURED", "ONECLICK_MODE_REQUIRED", "ONECLICK_MODE_INVALID",
-    "ONECLICK_KEY_MODE_MISMATCH", "ONECLICK_APP_URL_REQUIRED",
+    "ONECLICK_KEY_MODE_MISMATCH", "ONECLICK_PRODUCTION_KEY_REQUIRED", "ONECLICK_PRODUCTION_REQUIRED", "ONECLICK_APP_URL_REQUIRED",
     "ONECLICK_APP_URL_INVALID", "ONECLICK_ORDER_MODE_MISMATCH",
   ]) {
     for (const language of ["ar", "en", "fr"]) {

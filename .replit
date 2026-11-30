@@ -22,4 +22,4 @@ timeoutMs = 20000
 [userenv]
 
 [userenv.development]
-ONECLICK_MODE = "test"
+ONECLICK_MODE = "production"

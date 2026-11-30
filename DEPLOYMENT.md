@@ -8,22 +8,24 @@ Existing manual funding methods and Libya's manual form are retained.
 
 Set these **backend / Functions-only** variables in the appropriate Netlify deploy context:
 
-- `ONECLICK_API_KEY`: the Sandbox key for testing, then the Production key for live use.
-- `ONECLICK_MODE=test`: use `production` only together with a Production key.
+- `ONECLICK_API_KEY`: an enabled **Production** key from the owner's OneClick business account.
+- `ONECLICK_MODE`: optional; defaults to `production`. If present, use exactly
+  `production` without quotes, an assignment prefix, or additional text.
 - `ONECLICK_APP_URL`: optional canonical HTTPS app address; by default the Function
   uses Netlify's `DEPLOY_PRIME_URL` / `URL`, never a browser-supplied redirect target.
 - Keep `NEON_DATABASE_URL` pointing to the existing database on the live site.
 
-**Test safety:** run Sandbox checkout on a separate staging/development Neon
-database containing only test accounts. Sandbox confirmations credit test merchant
-balances but do not represent money; never enable Sandbox funding on a live
-database with real merchant accounts. Keep the live Netlify context on
-`ONECLICK_MODE=production`. Test and real collections are shown separately in admin.
+**Live-only scope:** the owner requests real, operational collections, not Sandbox
+payment transactions. Netlify and production runtimes reject `ONECLICK_MODE=test`.
+An omitted or blank mode defaults to Production. The server validates the key with
+OneClick and rejects Sandbox keys before creating a payment link. Changing a mode
+variable never converts a Sandbox key into a Production key. Historical Sandbox
+records remain visible and separate from real collections; no records are deleted.
 For Replit development, supply `NEON_DEV_DATABASE_URL` for the existing development
 database. Replit's development address is used automatically; elsewhere also set
 an HTTPS `ONECLICK_APP_URL`. Never substitute the production connection.
 
-The account behind the API key must be merchant-validated by OneClick even in Sandbox.
+The account behind the API key must be merchant-validated by OneClick.
 New Algerian electronic top-ups use OneClick Navio exclusively. The old Chargily
 creation endpoint returns HTTP 410; its signature-checked callback remains only
 for historical orders, which cannot match Navio orders.
@@ -107,11 +109,13 @@ environment to the existing **Cashback** database connection. A development URL
 must never be silently used as the production fallback. Do not use a connection to
 another application, create replacement tables there, or reset any production data.
 
-Netlify Functions require an explicit `ONECLICK_MODE`; a missing mode disables
-Navio checkout with `ONECLICK_MODE_REQUIRED` rather than silently enabling Sandbox.
+Netlify Functions use Production mode by default when `ONECLICK_MODE` is omitted.
+If a previous invalid value is present, delete that variable or set its value to
+exactly `production`, then redeploy. Invalid explicit values still fail safely;
+the application does not silently reinterpret them.
 Adding a key to Replit Secrets does not set it in Netlify. In the Netlify site
 environment, set `ONECLICK_API_KEY` with **Functions** scope in the intended deploy
-context, and explicitly set `ONECLICK_MODE` in that same context. Changing an
+context. `ONECLICK_MODE` is optional and does not need to be added. Changing an
 environment variable requires a new deploy before existing Functions receive it.
 If an automatic Netlify app URL is unavailable, set `ONECLICK_APP_URL` to the
 canonical HTTPS app address in the Functions environment as well.
@@ -119,10 +123,11 @@ canonical HTTPS app address in the Functions environment as well.
 The merchant UI reports the specific safe configuration code: missing key,
 missing/invalid mode, rejected or mismatched key, or missing/invalid return URL.
 Never paste the key into chat, source code, or a `VITE_` variable to diagnose this.
-For live Navio collections, set `ONECLICK_MODE=production` with a matching Production
-key in the Netlify Functions environment. Keep the Sandbox key only in a dedicated
-staging/test context with isolated test data. Until the Sandbox end-to-end acceptance
-test has passed, do not treat the payment integration as production-validated.
+For live Navio collections, use an enabled Production key in the Netlify Functions
+environment. A Sandbox key returns `ONECLICK_PRODUCTION_KEY_REQUIRED` and cannot
+create a live checkout. No charge or payment transaction is performed as part of
+configuration verification. Do not claim a real collection or balance credit has
+succeeded without an actual matching confirmation from OneClick.
 
 After saving the Netlify variables, retry the deploy using the updated repository.
 Verify `/api/cashback/health` returns HTTP 200 JSON and that

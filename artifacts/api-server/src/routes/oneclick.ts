@@ -149,7 +149,7 @@ router.post("/cashback/merchant/oneclick/topups", async (req, res) => {
         if (order && !order.paymentRef && order.status === "pending") {
           // Unknown external outcomes remain pending, never credited or retried silently.
           order.lastError = error instanceof CashbackError ? error.code : "ONECLICK_UNAVAILABLE";
-          if (["ONECLICK_CREATE_REJECTED", "ONECLICK_KEY_MODE_MISMATCH"].includes(order.lastError)) {
+          if (["ONECLICK_CREATE_REJECTED", "ONECLICK_KEY_MODE_MISMATCH", "ONECLICK_PRODUCTION_KEY_REQUIRED"].includes(order.lastError)) {
             order.status = "failed";
             order.failureReason = order.lastError;
           }
