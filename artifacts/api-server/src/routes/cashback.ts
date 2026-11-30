@@ -65,6 +65,7 @@ import { receiveRenderDiskUpload } from "../lib/renderDiskStorage";
 import { receiveNetlifyBlobUpload } from "../lib/netlifyBlobStorage";
 import { calculateCommissionAmounts } from "../lib/commission-ledger";
 import { addCashbackNotification } from "../lib/cashback-notifications";
+import { databaseFailure } from "../lib/database-failure";
 
 const router: IRouter = Router();
 const MAX_IMAGE_LENGTH = 650_000;
@@ -147,6 +148,12 @@ function respondError(res: Response, error: unknown): void {
     res.status(error.status).json({ error: error.code });
     return;
   }
+  const failure = databaseFailure(error);
+  if (failure) {
+    res.setHeader("Cache-Control", "no-store");
+    res.status(503).json(failure);
+    return;
+  }
   if (error instanceof Error && "issues" in error) {
     res.status(400).json({ error: "INVALID_REQUEST" });
     return;
@@ -185,9 +192,11 @@ router.get("/cashback/health", async (_req, res) => {
     await verifyNeonConnection();
     res.json({ status: "ok" });
   } catch (error) {
-    const code = error instanceof CashbackError ? error.code : "DATABASE_INTERNAL_ERROR";
+    const code = databaseFailure(error)?.error
+      ?? (error instanceof CashbackError ? error.code : "DATABASE_INTERNAL_ERROR");
     _req.log.warn({ code }, "CASH BACK Neon health check failed");
-    res.status(503).json({ status: "unavailable" });
+    res.setHeader("Cache-Control", "no-store");
+    res.status(503).json({ status: "unavailable", error: code });
   }
 });
 
