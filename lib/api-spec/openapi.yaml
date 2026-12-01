@@ -402,6 +402,41 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/OneClickMerchantTopupVerification"
+  /cashback/merchant/paymaster/topups:
+    post:
+      operationId: createPayMasterMerchantTopup
+      tags: [cashback]
+      summary: Create a Libyan merchant top-up and PayMaster card invoice
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PayMasterMerchantTopupInput"
+      responses:
+        "201":
+          description: Pending LYD top-up with PayMaster card checkout
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PayMasterMerchantTopupCheckout"
+  /cashback/merchant/paymaster/topups/{id}/verify:
+    post:
+      operationId: verifyPayMasterMerchantTopup
+      tags: [cashback]
+      summary: Verify a Libyan merchant top-up directly with PayMaster
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 100 }
+      responses:
+        "200":
+          description: Server-verified PayMaster payment status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PayMasterMerchantTopupVerification"
   /cashback/admin/topups/{id}/decision:
     patch:
       operationId: decideCashbackMerchantTopup
@@ -1049,6 +1084,31 @@ components:
           enum: [pending, paid, failed, expired, cancelled]
         amount: { type: ["number", "null"] }
         currency: { type: ["string", "null"] }
+    PayMasterMerchantTopupInput:
+      type: object
+      required: [amount]
+      properties:
+        amount: { type: number, exclusiveMinimum: 0 }
+    PayMasterMerchantTopupCheckout:
+      type: object
+      required: [id, reference, checkoutUrl]
+      properties:
+        id: { type: string }
+        reference: { type: string }
+        checkoutUrl: { type: string, format: uri }
+    PayMasterMerchantTopupVerification:
+      type: object
+      required: [id, reference, paymentRef, status, amount, currency, credited]
+      properties:
+        id: { type: string }
+        reference: { type: string }
+        paymentRef: { type: string }
+        status:
+          type: string
+          enum: [pending, paid, failed, cancelled]
+        amount: { type: number }
+        currency: { type: string, enum: [LYD] }
+        credited: { type: boolean }
     CashbackMerchantTopupDecision:
       type: object
       required: [approved]

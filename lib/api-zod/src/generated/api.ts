@@ -472,6 +472,46 @@ export const VerifyOneClickMerchantTopupResponse = zod.object({
 
 
 /**
+ * @summary Create a Libyan merchant top-up and PayMaster card invoice
+ */
+export const createPayMasterMerchantTopupBodyAmountExclusiveMin = 0;
+
+
+
+export const CreatePayMasterMerchantTopupBody = zod.object({
+  "amount": zod.number().gt(createPayMasterMerchantTopupBodyAmountExclusiveMin)
+})
+
+export const CreatePayMasterMerchantTopupResponse = zod.object({
+  "id": zod.string(),
+  "reference": zod.string(),
+  "checkoutUrl": zod.string().url()
+})
+
+
+/**
+ * @summary Verify a Libyan merchant top-up directly with PayMaster
+ */
+export const verifyPayMasterMerchantTopupPathIdMax = 100;
+
+
+
+export const VerifyPayMasterMerchantTopupParams = zod.object({
+  "id": zod.coerce.string().min(1).max(verifyPayMasterMerchantTopupPathIdMax)
+})
+
+export const VerifyPayMasterMerchantTopupResponse = zod.object({
+  "id": zod.string(),
+  "reference": zod.string(),
+  "paymentRef": zod.string(),
+  "status": zod.enum(['pending', 'paid', 'failed', 'cancelled']),
+  "amount": zod.number(),
+  "currency": zod.enum(['LYD']),
+  "credited": zod.boolean()
+})
+
+
+/**
  * @summary Approve or reject a merchant top-up
  */
 export const decideCashbackMerchantTopupPathIdMax = 100;

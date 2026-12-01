@@ -1,0 +1,142 @@
+import { CashbackError } from "./cashback-neon";
+
+const API_BASE = "https://psp.paymaster.ly";
+
+export type PayMasterSnapshot = {
+  status: "settled" | "pending" | "failed" | "cancelled";
+  paymentId: string;
+  merchantId: string;
+  orderNo: string;
+  amount?: number;
+  currency?: string;
+  testMode?: boolean;
+};
+
+type PayMasterPayment = {
+  id?: string | number;
+  status?: string;
+  merchantId?: string;
+  testMode?: boolean;
+  amount?: { value?: number | string; currency?: string };
+  invoice?: { orderNo?: string };
+};
+
+function credentials() {
+  const token = process.env.PAYMASTER_API_TOKEN?.trim();
+  const merchantId = process.env.PAYMASTER_MERCHANT_ID?.trim();
+  if (!token || !merchantId) throw new CashbackError(503, "PAYMASTER_NOT_CONFIGURED");
+  if (token.length > 8192 || merchantId.length > 200 || /[\r\n]/.test(token + merchantId)) {
+    throw new CashbackError(503, "PAYMASTER_CONFIGURATION_INVALID");
+  }
+  return { token, merchantId };
+}
+
+export function assertPayMasterConfigured(): void {
+  credentials();
+}
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const { token } = credentials();
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, {
+      ...init,
+      headers: {
+        Accept: "application/json",
+        Authorization: `Bearer ${token}`,
+        ...(init.body ? { "Content-Type": "application/json" } : {}),
+        ...(init.headers ?? {}),
+      },
+      signal: AbortSignal.timeout(15_000),
+    });
+  } catch {
+    throw new CashbackError(502, "PAYMASTER_UNAVAILABLE");
+  }
+  let body: any;
+  try {
+    body = await response.json();
+  } catch {
+    throw new CashbackError(502, "PAYMASTER_INVALID_RESPONSE");
+  }
+  if (!response.ok) {
+    throw new CashbackError(
+      response.status === 401 || response.status === 403 ? 503 : 502,
+      response.status === 401 || response.status === 403
+        ? "PAYMASTER_CREDENTIALS_REJECTED"
+        : "PAYMASTER_REQUEST_REJECTED",
+    );
+  }
+  return body as T;
+}
+
+export function isPayMasterCheckoutUrl(value: unknown): value is string {
+  if (typeof value !== "string") return false;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" &&
+      (url.hostname === "psp.paymaster.ly" || url.hostname.endsWith(".psp.paymaster.ly")) &&
+      !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}
+
+export async function createPayMasterInvoice(input: {
+  orderNo: string;
+  description: string;
+  amount: number;
+  returnUrl: string;
+  callbackUrl: string;
+}): Promise<{ paymentId: string; checkoutUrl: string }> {
+  const { merchantId } = credentials();
+  if (!Number.isSafeInteger(Math.round(input.amount * 100)) || input.amount <= 0) {
+    throw new CashbackError(400, "INVALID_TOPUP_AMOUNT");
+  }
+  const result = await request<{ paymentId?: string | number; url?: string }>("/api/v2/invoices", {
+    method: "POST",
+    headers: { "Idempotency-Key": input.orderNo },
+    body: JSON.stringify({
+      merchantId,
+      invoice: {
+        description: input.description.slice(0, 120),
+        orderNo: input.orderNo,
+        expires: new Date(Date.now() + 30 * 60_000).toISOString(),
+      },
+      amount: { value: input.amount, currency: "LYD" },
+      testMode: false,
+      paymentMethod: "BankCard",
+      protocol: { returnUrl: input.returnUrl },
+      callbackUrl: input.callbackUrl,
+    }),
+  });
+  const paymentId = String(result.paymentId ?? "");
+  if (!paymentId || paymentId.length > 128 || !isPayMasterCheckoutUrl(result.url)) {
+    throw new CashbackError(502, "PAYMASTER_INVALID_RESPONSE");
+  }
+  return { paymentId, checkoutUrl: result.url };
+}
+
+export async function getPayMasterPayment(paymentId: string): Promise<PayMasterSnapshot> {
+  const { merchantId } = credentials();
+  if (!/^[a-zA-Z0-9_-]{1,128}$/.test(paymentId)) {
+    throw new CashbackError(400, "PAYMASTER_INVALID_PAYMENT_ID");
+  }
+  const result = await request<PayMasterPayment>(
+    `/api/v2/payments/${encodeURIComponent(paymentId)}`,
+  );
+  const returnedId = String(result.id ?? "");
+  const status = String(result.status ?? "").toLowerCase();
+  const numericAmount = Number(result.amount?.value);
+  return {
+    status: status === "settled" ? "settled" :
+      status === "cancelled" ? "cancelled" :
+        status === "rejected" ? "failed" : "pending",
+    paymentId: returnedId,
+    merchantId: String(result.merchantId ?? ""),
+    orderNo: String(result.invoice?.orderNo ?? ""),
+    ...(Number.isFinite(numericAmount) ? { amount: Math.round(numericAmount * 100) / 100 } : {}),
+    currency: typeof result.amount?.currency === "string"
+      ? result.amount.currency.toUpperCase() : undefined,
+    testMode: typeof result.testMode === "boolean" ? result.testMode : undefined,
+  };
+}

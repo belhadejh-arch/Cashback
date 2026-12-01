@@ -18,6 +18,7 @@ import {
 import { deliverFile } from '../../lib/fileDelivery';
 import './merchant-workspace.css';
 import { NavioTopup } from './NavioTopup';
+import { PayMasterTopup } from './PayMasterTopup';
 
 type Lang = 'ar' | 'en' | 'fr';
 type Theme = 'dark' | 'light';
@@ -499,7 +500,8 @@ export function MerchantWorkspace(props: MerchantWorkspaceProps) {
     } catch (error) { setMessage(friendlyApiError(error)); } finally { setBusy(false); }
   };
   const methods = asRows(settingsRecord.paymentMethods)
-    .filter(r => r.active !== false && countryCode(r.country) === merchantCountry);
+    .filter(r => r.active !== false && countryCode(r.country) === merchantCountry &&
+      !['oneclick-navio', 'paymaster-card', 'chargily'].includes(str(r.id)));
   const selectedMethod = methods.find(method => str(method.id) === form.paymentMethodId);
   const recordRows = useMemo(() => {
     switch (currentPath) {
@@ -677,6 +679,8 @@ export function MerchantWorkspace(props: MerchantWorkspaceProps) {
     if (currentPath === '/merchant/topups') return <>
       {heading(t.topups,t.topupsHint)}
       {merchantCountry === 'Algeria' && <><NavioTopup lang={lang} balance={fundedBalance} minimum={topupMinimum}
+        maximum={topupMaximum} orders={topups} onRefresh={invalidating}/><div style={{height:14}}/></>}
+      {merchantCountry === 'Libya' && <><PayMasterTopup lang={lang} balance={fundedBalance} minimum={topupMinimum}
         maximum={topupMaximum} orders={topups} onRefresh={invalidating}/><div style={{height:14}}/></>}
       <section className="mw-card"><div className="mw-card-head"><div><h2>{t.requestTopup}</h2><p>{t.topupBalanceHint}</p></div><ArrowDownToLine size={18}/></div>
         {(

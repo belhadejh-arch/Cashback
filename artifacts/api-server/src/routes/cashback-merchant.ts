@@ -386,6 +386,9 @@ router.post("/cashback/merchant/topups", async (req, res) => {
     unauthorizedRole(profile, "merchant");
     const parsed = CreateCashbackMerchantTopupBody.safeParse(req.body);
     if (!parsed.success) throw new CashbackError(400, "INVALID_REQUEST");
+    if (["oneclick-navio", "paymaster-card"].includes(parsed.data.paymentMethodId)) {
+      throw new CashbackError(409, "GATEWAY_PAYMENT_REQUIRES_VERIFICATION");
+    }
     const { state } = await getState();
     const merchant = (state.merchants ?? []).find((entry: any) => entry.id === profile.eid);
     if (!merchant || merchant.status !== "active") throw new CashbackError(403, "MERCHANT_NOT_ACTIVE");
@@ -584,7 +587,7 @@ router.patch("/cashback/admin/topups/:id/decision", async (req, res) => {
     await mutateCashbackState((state) => {
       const request = (state.merchantTopups ?? []).find((entry: any) => entry.id === params.data.id);
       if (!request) throw new CashbackError(404, "TOPUP_NOT_FOUND");
-      if (["oneclick-navio", "chargily"].includes(request.paymentMethodId)) {
+      if (["oneclick-navio", "paymaster-card", "chargily"].includes(request.paymentMethodId)) {
         throw new CashbackError(409, "GATEWAY_PAYMENT_REQUIRES_VERIFICATION");
       }
       if (request.status !== "pending") throw new CashbackError(409, "TOPUP_ALREADY_REVIEWED");

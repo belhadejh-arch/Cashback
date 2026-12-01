@@ -135,6 +135,27 @@ Verify `/api/cashback/health` returns HTTP 200 JSON and that
 `BACKEND_NOT_CONFIGURED` means the Functions environment still lacks the required
 production database variable; it is not a frontend build error.
 
+### PayMaster card top-ups for Libyan merchants
+
+The card checkout uses the official PayMaster Libya API (`https://psp.paymaster.ly`)
+and its `POST /api/v2/invoices` and `GET /api/v2/payments/{id}` operations. Add
+`PAYMASTER_API_TOKEN` and `PAYMASTER_MERCHANT_ID` to Netlify's **Production / Functions**
+environment. Use a token belonging to an API/BOT user in the PayMaster merchant
+account; never put it in frontend/Vite variables, source code, or chat. The account
+must be enabled for live card payments in LYD.
+
+Libyan merchants keep both existing administrator-configured manual methods and the
+separate PayMaster card option. Algerian merchants remain on OneClick Navio. Payment
+data is entered only on PayMaster's HTTPS checkout page. CASH BACK creates a pending
+order first, sends a unique idempotency key and saved order number, then credits only
+after the server re-fetches the payment from PayMaster and verifies merchant ID,
+order number, invoice amount, LYD currency, and `testMode=false`. Only `Settled`
+credits. The return page and provider notification are hints, never payment proof.
+Verification and wallet credit use the existing atomic state transaction, and a
+replayed return/notification cannot credit twice. Manual admin approval cannot
+bypass verification for PayMaster gateway orders. No PayMaster test-mode checkout is
+initiated by this setup.
+
 ## Legacy deployment option: Render API
 
 The included `render.yaml` creates the `cashback-api` Node web service.

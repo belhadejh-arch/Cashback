@@ -12,6 +12,7 @@
     "test:oneclick": "node --test tests/oneclick.test.mjs",
     "test:netlify-source-safety": "node --test tests/netlify-source-safety.test.mjs",
     "test:account-database-errors": "node --test tests/account-database-errors.test.mjs",
+    "test:paymaster": "node --test tests/paymaster.test.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {

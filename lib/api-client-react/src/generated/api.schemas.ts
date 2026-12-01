@@ -394,6 +394,44 @@ export interface OneClickMerchantTopupVerification {
   currency?: string | null;
 }
 
+export interface PayMasterMerchantTopupInput {
+  /** @exclusiveMinimum 0 */
+  amount: number;
+}
+
+export interface PayMasterMerchantTopupCheckout {
+  id: string;
+  reference: string;
+  checkoutUrl: string;
+}
+
+export type PayMasterMerchantTopupVerificationStatus = typeof PayMasterMerchantTopupVerificationStatus[keyof typeof PayMasterMerchantTopupVerificationStatus];
+
+
+export const PayMasterMerchantTopupVerificationStatus = {
+  pending: 'pending',
+  paid: 'paid',
+  failed: 'failed',
+  cancelled: 'cancelled',
+} as const;
+
+export type PayMasterMerchantTopupVerificationCurrency = typeof PayMasterMerchantTopupVerificationCurrency[keyof typeof PayMasterMerchantTopupVerificationCurrency];
+
+
+export const PayMasterMerchantTopupVerificationCurrency = {
+  LYD: 'LYD',
+} as const;
+
+export interface PayMasterMerchantTopupVerification {
+  id: string;
+  reference: string;
+  paymentRef: string;
+  status: PayMasterMerchantTopupVerificationStatus;
+  amount: number;
+  currency: PayMasterMerchantTopupVerificationCurrency;
+  credited: boolean;
+}
+
 export interface CashbackMerchantTopupDecision {
   approved: boolean;
   /**

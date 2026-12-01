@@ -66,6 +66,9 @@ import type {
   OneClickMerchantTopupCheckout,
   OneClickMerchantTopupInput,
   OneClickMerchantTopupVerification,
+  PayMasterMerchantTopupCheckout,
+  PayMasterMerchantTopupInput,
+  PayMasterMerchantTopupVerification,
   ProfilePhotoFinalizeInput,
   ProfilePhotoResult,
   ProfilePhotoUpload,
@@ -1962,6 +1965,168 @@ export const useVerifyOneClickMerchantTopup = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getVerifyOneClickMerchantTopupMutationOptions(options), queryClient);
+    }
+
+export const getCreatePayMasterMerchantTopupUrl = () => {
+
+
+
+
+  return `/api/cashback/merchant/paymaster/topups`
+}
+
+/**
+ * @summary Create a Libyan merchant top-up and PayMaster card invoice
+ */
+export const createPayMasterMerchantTopup = async (payMasterMerchantTopupInput: PayMasterMerchantTopupInput, options?: Parameters<typeof customFetch>[1]): Promise<PayMasterMerchantTopupCheckout> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<PayMasterMerchantTopupCheckout>(getCreatePayMasterMerchantTopupUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(payMasterMerchantTopupInput)
+  }
+);}
+
+
+
+
+
+export const getCreatePayMasterMerchantTopupMutationKey = () => ['createPayMasterMerchantTopup'] as const;
+
+export const getCreatePayMasterMerchantTopupMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPayMasterMerchantTopup>>, TError,CreatePayMasterMerchantTopupMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createPayMasterMerchantTopup>>, TError,CreatePayMasterMerchantTopupMutationVariables, TContext> => {
+
+const mutationKey = getCreatePayMasterMerchantTopupMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createPayMasterMerchantTopup>>, CreatePayMasterMerchantTopupMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createPayMasterMerchantTopup(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreatePayMasterMerchantTopupMutationResult = NonNullable<Awaited<ReturnType<typeof createPayMasterMerchantTopup>>>
+    export type CreatePayMasterMerchantTopupMutationBody = BodyType<PayMasterMerchantTopupInput>
+    export type CreatePayMasterMerchantTopupMutationError = ErrorType<unknown>
+    export type CreatePayMasterMerchantTopupMutationVariables = {data: BodyType<PayMasterMerchantTopupInput>}
+
+    /**
+ * @summary Create a Libyan merchant top-up and PayMaster card invoice
+ */
+export const useCreatePayMasterMerchantTopup = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPayMasterMerchantTopup>>, TError,CreatePayMasterMerchantTopupMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createPayMasterMerchantTopup>>,
+        TError,
+        CreatePayMasterMerchantTopupMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreatePayMasterMerchantTopupMutationOptions(options), queryClient);
+    }
+
+export const getVerifyPayMasterMerchantTopupUrl = (id: string,) => {
+
+
+
+
+  return `/api/cashback/merchant/paymaster/topups/${id}/verify`
+}
+
+/**
+ * @summary Verify a Libyan merchant top-up directly with PayMaster
+ */
+export const verifyPayMasterMerchantTopup = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<PayMasterMerchantTopupVerification> => {
+
+  return customFetch<PayMasterMerchantTopupVerification>(getVerifyPayMasterMerchantTopupUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getVerifyPayMasterMerchantTopupMutationKey = () => ['verifyPayMasterMerchantTopup'] as const;
+
+export const getVerifyPayMasterMerchantTopupMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof verifyPayMasterMerchantTopup>>, TError,VerifyPayMasterMerchantTopupMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof verifyPayMasterMerchantTopup>>, TError,VerifyPayMasterMerchantTopupMutationVariables, TContext> => {
+
+const mutationKey = getVerifyPayMasterMerchantTopupMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof verifyPayMasterMerchantTopup>>, VerifyPayMasterMerchantTopupMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  verifyPayMasterMerchantTopup(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type VerifyPayMasterMerchantTopupMutationResult = NonNullable<Awaited<ReturnType<typeof verifyPayMasterMerchantTopup>>>
+
+    export type VerifyPayMasterMerchantTopupMutationError = ErrorType<unknown>
+    export type VerifyPayMasterMerchantTopupMutationVariables = {id: string}
+
+    /**
+ * @summary Verify a Libyan merchant top-up directly with PayMaster
+ */
+export const useVerifyPayMasterMerchantTopup = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof verifyPayMasterMerchantTopup>>, TError,VerifyPayMasterMerchantTopupMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof verifyPayMasterMerchantTopup>>,
+        TError,
+        VerifyPayMasterMerchantTopupMutationVariables,
+        TContext
+      > => {
+      return useMutation(getVerifyPayMasterMerchantTopupMutationOptions(options), queryClient);
     }
 
 export const getDecideCashbackMerchantTopupUrl = (id: string,) => {

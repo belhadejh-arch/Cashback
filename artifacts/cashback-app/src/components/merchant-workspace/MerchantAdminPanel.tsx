@@ -33,6 +33,7 @@ const copy:Record<Lang,Record<string,string>> = {
     phone:'Phone (optional)',instructions:'Instructions',active:'Active',remove:'Remove',
     profiles:'Pending profile changes',profilesHint:'Review requested legal profile updates.',
     topups:'Pending top-ups',topupsHint:'Verify payment proof before approving funds.',
+    paymasterPayments:'PayMaster card collections',paymasterPaymentsHint:'Confirmed LYD collections, separate from merchant wallet balances.',paymasterTotal:'Confirmed total',paymasterSuccess:'Successful',paymasterFailed:'Failed',paymasterEmpty:'No PayMaster payments yet.',
     withdrawals:'Withdrawal queue',withdrawalsHint:'Advance payouts through each review stage.',
     approve:'Approve',reject:'Reject',reason:'Reason for rejection (required)',reasonPlaceholder:'Explain why this request is rejected',
     reasonNeeded:'A rejection reason is required.',approved:'Approved.',rejected:'Rejected.',
@@ -57,6 +58,7 @@ const copy:Record<Lang,Record<string,string>> = {
     phone:'Téléphone (facultatif)',instructions:'Instructions',active:'Actif',remove:'Supprimer',
     profiles:'Modifications de profil en attente',profilesHint:'Examinez les changements légaux demandés.',
     topups:'Rechargements en attente',topupsHint:'Vérifiez la preuve avant d’approuver les fonds.',
+    paymasterPayments:'Encaissements PayMaster par carte',paymasterPaymentsHint:'Encaissements confirmés en LYD, séparés des soldes des commerces.',paymasterTotal:'Total confirmé',paymasterSuccess:'Réussis',paymasterFailed:'Échoués',paymasterEmpty:'Aucun paiement PayMaster.',
     withdrawals:'Demandes de retrait',withdrawalsHint:'Faites progresser les paiements à chaque étape.',
     approve:'Approuver',reject:'Refuser',reason:'Motif du refus (obligatoire)',reasonPlaceholder:'Expliquez le refus',
     reasonNeeded:'Un motif de refus est obligatoire.',approved:'Demande approuvée.',rejected:'Demande refusée.',
@@ -81,6 +83,7 @@ const copy:Record<Lang,Record<string,string>> = {
     phone:'الهاتف (اختياري)',instructions:'التعليمات',active:'نشط',remove:'حذف',
     profiles:'طلبات تعديل بيانات المتجر',profilesHint:'راجع التعديلات القانونية المطلوبة.',
     topups:'طلبات التمويل المعلقة',topupsHint:'تحقق من إثبات الدفع قبل قبول التمويل.',
+    paymasterPayments:'مدفوعات PayMaster بالبطاقة',paymasterPaymentsHint:'إجمالي التحصيلات المؤكدة بالدينار الليبي، منفصل عن أرصدة التجار.',paymasterTotal:'الإجمالي المؤكد',paymasterSuccess:'ناجحة',paymasterFailed:'فاشلة',paymasterEmpty:'لا توجد مدفوعات PayMaster بعد.',
     withdrawals:'طلبات السحب',withdrawalsHint:'تابع طلبات الدفع في مراحل المراجعة.',
     approve:'موافقة',reject:'رفض',reason:'سبب الرفض (مطلوب)',reasonPlaceholder:'وضح سبب رفض الطلب',
     reasonNeeded:'سبب الرفض مطلوب.',approved:'تمت الموافقة.',rejected:'تم الرفض.',
@@ -156,11 +159,17 @@ export function MerchantAdminPanel({state,merchants,lang,onRefresh}:MerchantAdmi
     setMaxTopupAmountLyd(value(settings,'maxTopupAmountLyd') == null ? '' : text(settings.maxTopupAmountLyd));
   },[stateRecord]);
   const storeChanges = rows(value(stateRecord,'merchantStoreChangeRequests','storeChangeRequests')).filter(r=>stateOf(r)==='pending');
+  const sumField=(list:Row[],field:string)=>list.reduce((sum,row)=>sum+Number(value(row,field)??0),0);
+  const orderTime=(row:Row)=>{const raw=value(row,'createdAt','created','date');const parsed=typeof raw==='number'?raw:Date.parse(text(raw));return Number.isFinite(parsed)?parsed:0;};
   const allTopups = rows(value(stateRecord,'merchantTopups','topups'));
-  const topups = allTopups.filter(r=>stateOf(r)==='pending' && !['oneclick-navio','chargily'].includes(text(r.paymentMethodId)));
+  const paymasterOrders = allTopups.filter(r=>text(r.paymentMethodId)==='paymaster-card')
+    .sort((a,b)=>orderTime(b)-orderTime(a));
+  const paymasterPaid = paymasterOrders.filter(r=>stateOf(r)==='paid');
+  const paymasterFailedOrders = paymasterOrders.filter(r=>['failed','cancelled','rejected'].includes(stateOf(r)));
+  const paymasterConfirmedTotal = sumField(paymasterPaid,'amount');
+  const topups = allTopups.filter(r=>stateOf(r)==='pending' && !['oneclick-navio','paymaster-card','chargily'].includes(text(r.paymentMethodId)));
   const withdrawals = rows(value(stateRecord,'merchantWithdrawals','withdrawals')).filter(r=>!['paid','rejected'].includes(stateOf(r)));
   const activeMerchants = merchantRows.filter(merchant=>stateOf(merchant)==='active');
-  const sumField=(list:Row[],field:string)=>list.reduce((sum,row)=>sum+Number(value(row,field)??0),0);
   const customers=rows(value(stateRecord,'customers'));
   const allWithdrawals=rows(value(stateRecord,'merchantWithdrawals','withdrawals'));
   const currencyTotals=[{currency:'DZD',country:'Algeria'},{currency:'LYD',country:'Libya'}].map(({currency,country})=>{
@@ -313,6 +322,20 @@ export function MerchantAdminPanel({state,merchants,lang,onRefresh}:MerchantAdmi
       {busy&&!message?<div className="mw-loading-line" role="status"><span className="mw-skeleton"/>{t.loading}</div>:message?<div className={message===t.error||message===t.reasonNeeded||message===t.saveError?'mw-notice':'mw-banner'} role="status">{message}</div>:null}
       <div className="mw-admin-grid">
         <NavioPayments orders={allTopups} merchants={merchantRows} lang={lang}/>
+        {section(t.paymasterPayments,t.paymasterPaymentsHint,<>
+          <div className="mw-balance-split">
+            <div><span>{t.paymasterTotal}</span><b>{new Intl.NumberFormat(lang==='ar'?'ar-LY':lang==='fr'?'fr-FR':'en',{style:'currency',currency:'LYD'}).format(paymasterConfirmedTotal)}</b></div>
+            <div><span>{t.paymasterSuccess}</span><b>{paymasterPaid.length}</b></div>
+            <div><span>{t.paymasterFailed}</span><b>{paymasterFailedOrders.length}</b></div>
+          </div>
+          {paymasterOrders.length ? <div className="mw-grid" style={{marginTop:14}}>{paymasterOrders.slice(0,50).map((row,index)=>
+            <article className="mw-card" key={text(row.id,String(index))} data-testid={`paymaster-admin-order-${text(row.id,String(index))}`}>
+              <div className="mw-row">
+                <div className="mw-row-copy"><strong>{merchantName(row)}</strong><small>{text(value(row,'reference'))} · {text(value(row,'paymentRef'),t.unknown)}</small><small>{dateLabel(row)}</small></div>
+                <div className="mw-row-value">{formatAmount(row)}<small><span className={`mw-status is-${stateOf(row)}`}>{statusLabel(stateOf(row))}</span></small></div>
+              </div>
+            </article>)}</div> : empty(t.paymasterEmpty)}
+        </>)}
         {section(t.commissionTitle,t.commissionHint,<div className="mw-grid">
           <div className="mw-grid" style={{gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,300px),1fr))'}}>
             {currencyTotals.map(summary=><article className="mw-card" key={summary.currency}>
