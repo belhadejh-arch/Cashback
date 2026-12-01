@@ -156,6 +156,13 @@ replayed return/notification cannot credit twice. Manual admin approval cannot
 bypass verification for PayMaster gateway orders. No PayMaster test-mode checkout is
 initiated by this setup.
 
+If invoice creation is rejected, the merchant order and admin collection log show
+only PayMaster's sanitized error code and HTTP status (never its response message or
+credentials). 4xx provider rejections are recorded as failed; network and provider
+5xx outcomes stay uncredited and non-terminal because the remote result may be
+unknown. A token saved with or without the `Bearer ` prefix is normalized by the
+backend.
+
 ## Legacy deployment option: Render API
 
 The included `render.yaml` creates the `cashback-api` Node web service.

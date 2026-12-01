@@ -206,6 +206,7 @@ export function MerchantAdminPanel({state,merchants,lang,onRefresh}:MerchantAdmi
       pending:'pendingStatus',submitted:'pendingStatus',approved:'approvedStatus',accepted:'approvedStatus',
       rejected:'rejectedStatus',declined:'rejectedStatus',transferring:'transferringStatus',
       paid:'paidStatus',funded:'fundedStatus',done:'doneStatus',complete:'doneStatus',completed:'doneStatus',
+      failed:'failedStatus',cancelled:'cancelledStatus',
       due:'outstanding',partially_settled:'outstanding',settled:'settled',
       reviewed:'reviewedStatus',in_review:'pendingStatus',under_review:'pendingStatus',
     };
@@ -331,7 +332,9 @@ export function MerchantAdminPanel({state,merchants,lang,onRefresh}:MerchantAdmi
           {paymasterOrders.length ? <div className="mw-grid" style={{marginTop:14}}>{paymasterOrders.slice(0,50).map((row,index)=>
             <article className="mw-card" key={text(row.id,String(index))} data-testid={`paymaster-admin-order-${text(row.id,String(index))}`}>
               <div className="mw-row">
-                <div className="mw-row-copy"><strong>{merchantName(row)}</strong><small>{text(value(row,'reference'))} · {text(value(row,'paymentRef'),t.unknown)}</small><small>{dateLabel(row)}</small></div>
+                <div className="mw-row-copy"><strong>{merchantName(row)}</strong><small>{text(value(row,'reference'))} · {text(value(row,'paymentRef'),t.unknown)}</small><small>{dateLabel(row)}</small>
+                  {(value(row,'providerErrorCode','lastError') || value(row,'providerHttpStatus')) && <small>{t.providerDiagnostic}: {text(value(row,'providerErrorCode','lastError'))}{value(row,'providerHttpStatus') ? ` · HTTP ${text(value(row,'providerHttpStatus'))}` : ''}</small>}
+                </div>
                 <div className="mw-row-value">{formatAmount(row)}<small><span className={`mw-status is-${stateOf(row)}`}>{statusLabel(stateOf(row))}</span></small></div>
               </div>
             </article>)}</div> : empty(t.paymasterEmpty)}

@@ -14,6 +14,11 @@ export class PayMasterRequestError extends CashbackError {
   }
 }
 
+export function isDefinitivePayMasterRejection(error: unknown): error is PayMasterRequestError {
+  return error instanceof PayMasterRequestError &&
+    error.providerHttpStatus >= 400 && error.providerHttpStatus < 500;
+}
+
 export type PayMasterSnapshot = {
   status: "settled" | "pending" | "failed" | "cancelled";
   paymentId: string;

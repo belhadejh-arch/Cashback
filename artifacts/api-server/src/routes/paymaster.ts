@@ -18,6 +18,7 @@ import {
   isPayMasterCheckoutUrl,
   assertPayMasterConfigured,
   PayMasterRequestError,
+  isDefinitivePayMasterRejection,
 } from "../lib/paymaster";
 import { applyPayMasterVerification } from "../lib/paymaster-ledger";
 
@@ -222,8 +223,7 @@ router.post("/cashback/merchant/paymaster/topups", async (req, res) => {
         );
         if (!order) return { result: null };
         // A network timeout is an unknown provider outcome; keep it uncredited and pending.
-        const terminalProviderRejection = error instanceof PayMasterRequestError &&
-          error.providerHttpStatus >= 400 && error.providerHttpStatus < 500;
+        const terminalProviderRejection = isDefinitivePayMasterRejection(error);
         const terminal = terminalProviderRejection || (error instanceof CashbackError &&
           ["PAYMASTER_CREDENTIALS_REJECTED", "PAYMASTER_CONFIGURATION_INVALID",
             "PAYMASTER_NOT_CONFIGURED"].includes(error.code));

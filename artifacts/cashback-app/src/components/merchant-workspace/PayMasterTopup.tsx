@@ -67,13 +67,18 @@ function paymentUrl(value: unknown): string | null {
 }
 
 function errorMessage(error: unknown, messages: typeof copy.ar): string {
-  const data = (error as { data?: { error?: unknown; providerCode?: unknown } } | null)?.data;
+  const data = (error as { data?: { error?: unknown; providerCode?: unknown; providerHttpStatus?: unknown } } | null)?.data;
   const code = data?.error;
   const providerCode = String(data?.providerCode ?? "").toLowerCase();
+  const diagnostic = [data?.providerCode, data?.providerHttpStatus ? `HTTP ${String(data.providerHttpStatus)}` : null]
+    .filter(Boolean).join(" · ");
   if (code === "PAYMASTER_NOT_CONFIGURED" || code === "PAYMASTER_CONFIGURATION_INVALID") return messages.config;
-  if (code === "PAYMASTER_CREDENTIALS_REJECTED") return messages.setup;
-  if (providerCode.includes("paymentlimitexceeded") || providerCode.includes("invalidamount")) return messages.paymentLimit;
-  if (code === "PAYMASTER_REQUEST_REJECTED") return messages.rejected;
+  if (code === "PAYMASTER_CREDENTIALS_REJECTED") return `${messages.setup}${diagnostic ? ` (${diagnostic})` : ""}`;
+  if (providerCode.includes("paymentlimitexceeded") || providerCode.includes("invalidamount")) {
+    return `${messages.paymentLimit}${diagnostic ? ` (${diagnostic})` : ""}`;
+  }
+  if (code === "PAYMASTER_REQUEST_REJECTED") return `${messages.rejected}${diagnostic ? ` (${diagnostic})` : ""}`;
+  if (code === "PAYMASTER_UNAVAILABLE" || code === "PAYMASTER_INVALID_RESPONSE") return messages.unavailable;
   return messages.error;
 }
 

@@ -30,6 +30,8 @@ const {
   getPayMasterPayment,
   isPayMasterCheckoutUrl,
   assertPayMasterConfigured,
+  isDefinitivePayMasterRejection,
+  PayMasterRequestError,
 } = await bundledModule("../src/lib/paymaster.ts", true);
 const { applyPayMasterVerification } = await bundledModule("../src/lib/paymaster-ledger.ts");
 const fakePaymentId = "unit-payment-4721";
@@ -131,6 +133,46 @@ test("missing PayMaster credentials fail closed before a payment request", () =>
     delete process.env.PAYMASTER_MERCHANT_ID;
     assert.throws(assertPayMasterConfigured, /PAYMASTER_NOT_CONFIGURED/);
   } finally {
+    if (originalToken === undefined) delete process.env.PAYMASTER_API_TOKEN;
+    else process.env.PAYMASTER_API_TOKEN = originalToken;
+    if (originalMerchant === undefined) delete process.env.PAYMASTER_MERCHANT_ID;
+    else process.env.PAYMASTER_MERCHANT_ID = originalMerchant;
+  }
+});
+
+test("PayMaster provider rejection returns only sanitized diagnostics and accepts raw or prefixed tokens", async () => {
+  const originalFetch = globalThis.fetch;
+  const originalToken = process.env.PAYMASTER_API_TOKEN;
+  const originalMerchant = process.env.PAYMASTER_MERCHANT_ID;
+  try {
+    process.env.PAYMASTER_API_TOKEN = "Bearer unit-test-token";
+    process.env.PAYMASTER_MERCHANT_ID = fakeMerchantId;
+    globalThis.fetch = async (_url, options) => {
+      assert.equal(options.headers.Authorization, "Bearer unit-test-token");
+      return Response.json({
+        code: "validation_error",
+        message: "Never expose or persist this provider message.",
+      }, { status: 400 });
+    };
+    await assert.rejects(
+      createPayMasterInvoice({
+        orderNo: order.reference, description: "unit test", amount: 12.5,
+        returnUrl: "https://cashback.example/merchant/topups",
+        callbackUrl: "https://cashback.example/api/cashback/merchant/paymaster/notifications",
+      }),
+      (error) => {
+        assert.equal(error.code, "PAYMASTER_REQUEST_REJECTED");
+        assert.equal(error.providerHttpStatus, 400);
+        assert.equal(error.providerCode, "validation_error");
+        assert.equal(error.message, "PAYMASTER_REQUEST_REJECTED");
+        assert.equal(isDefinitivePayMasterRejection(error), true);
+        return true;
+      },
+    );
+    const retryable = new PayMasterRequestError(502, "PAYMASTER_UNAVAILABLE", 503, "service_unavailable");
+    assert.equal(isDefinitivePayMasterRejection(retryable), false);
+  } finally {
+    globalThis.fetch = originalFetch;
     if (originalToken === undefined) delete process.env.PAYMASTER_API_TOKEN;
     else process.env.PAYMASTER_API_TOKEN = originalToken;
     if (originalMerchant === undefined) delete process.env.PAYMASTER_MERCHANT_ID;
@@ -244,4 +286,10 @@ test("PayMaster card orders cannot be created or approved through the manual fun
   assert.match(admin, /!\['oneclick-navio','paymaster-card','chargily'\]\.includes\(text\(r\.paymentMethodId\)\)/);
   assert.match(admin, /paymasterConfirmedTotal/);
   assert.match(admin, /paymasterFailedOrders\.length/);
+  const paymasterRoute = await readFile(new URL("../src/routes/paymaster.ts", import.meta.url), "utf8");
+  assert.match(paymasterRoute, /providerErrorCode/);
+  assert.match(paymasterRoute, /isDefinitivePayMasterRejection\(error\)/);
+  assert.match(admin, /providerErrorCode','lastError'/);
+  const paymasterUi = await readFile(new URL("../../cashback-app/src/components/merchant-workspace/PayMasterTopup.tsx", import.meta.url), "utf8");
+  assert.match(paymasterUi, /order\.providerErrorCode \?\? order\.lastError/);
 });
