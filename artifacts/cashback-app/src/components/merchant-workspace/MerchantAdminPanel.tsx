@@ -333,7 +333,7 @@ export function MerchantAdminPanel({state,merchants,lang,onRefresh}:MerchantAdmi
             <article className="mw-card" key={text(row.id,String(index))} data-testid={`paymaster-admin-order-${text(row.id,String(index))}`}>
               <div className="mw-row">
                 <div className="mw-row-copy"><strong>{merchantName(row)}</strong><small>{text(value(row,'reference'))} · {text(value(row,'paymentRef'),t.unknown)}</small><small>{dateLabel(row)}</small>
-                  {(value(row,'providerErrorCode','lastError') || value(row,'providerHttpStatus')) && <small>{t.providerDiagnostic}: {text(value(row,'providerErrorCode','lastError'))}{value(row,'providerHttpStatus') ? ` · HTTP ${text(value(row,'providerHttpStatus'))}` : ''}</small>}
+                  {(value(row,'providerErrorCode','lastError') || value(row,'providerHttpStatus')) && <small>{t.providerDiagnostic}: {text(value(row,'providerErrorCode','lastError'))}{value(row,'providerHttpStatus') ? ` · HTTP ${text(value(row,'providerHttpStatus'))}` : ''}{value(row,'providerDetail') ? ` · ${text(value(row,'providerDetail'))}` : ''}</small>}
                 </div>
                 <div className="mw-row-value">{formatAmount(row)}<small><span className={`mw-status is-${stateOf(row)}`}>{statusLabel(stateOf(row))}</span></small></div>
               </div>

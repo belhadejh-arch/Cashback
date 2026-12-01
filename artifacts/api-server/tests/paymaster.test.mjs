@@ -151,7 +151,8 @@ test("PayMaster provider rejection returns only sanitized diagnostics and accept
       assert.equal(options.headers.Authorization, "Bearer unit-test-token");
       return Response.json({
         code: "validation_error",
-        message: "Never expose or persist this provider message.",
+        message: "Token unit-test-token rejected for unit-merchant-85.",
+        errors: ["Check the payment operation."],
       }, { status: 400 });
     };
     await assert.rejects(
@@ -164,6 +165,7 @@ test("PayMaster provider rejection returns only sanitized diagnostics and accept
         assert.equal(error.code, "PAYMASTER_REQUEST_REJECTED");
         assert.equal(error.providerHttpStatus, 400);
         assert.equal(error.providerCode, "validation_error");
+        assert.equal(error.providerDetail, "Token [redacted] rejected for [redacted]. · Check the payment operation.");
         assert.equal(error.message, "PAYMASTER_REQUEST_REJECTED");
         assert.equal(isDefinitivePayMasterRejection(error), true);
         return true;

@@ -67,10 +67,10 @@ function paymentUrl(value: unknown): string | null {
 }
 
 function errorMessage(error: unknown, messages: typeof copy.ar): string {
-  const data = (error as { data?: { error?: unknown; providerCode?: unknown; providerHttpStatus?: unknown } } | null)?.data;
+  const data = (error as { data?: { error?: unknown; providerCode?: unknown; providerHttpStatus?: unknown; providerDetail?: unknown } } | null)?.data;
   const code = data?.error;
   const providerCode = String(data?.providerCode ?? "").toLowerCase();
-  const diagnostic = [data?.providerCode, data?.providerHttpStatus ? `HTTP ${String(data.providerHttpStatus)}` : null]
+  const diagnostic = [data?.providerCode, data?.providerHttpStatus ? `HTTP ${String(data.providerHttpStatus)}` : null, data?.providerDetail]
     .filter(Boolean).join(" · ");
   if (code === "PAYMASTER_NOT_CONFIGURED" || code === "PAYMASTER_CONFIGURATION_INVALID") return messages.config;
   if (code === "PAYMASTER_CREDENTIALS_REJECTED") return `${messages.setup}${diagnostic ? ` (${diagnostic})` : ""}`;
@@ -197,6 +197,7 @@ export function PayMasterTopup({ lang, balance, minimum, maximum, orders, onRefr
           {Boolean(order.lastError || order.providerErrorCode) && <small data-testid={`paymaster-diagnostic-${orderId}`}>
             {t.diagnostic}: {String(order.providerErrorCode ?? order.lastError)}
             {order.providerHttpStatus ? ` · HTTP ${String(order.providerHttpStatus)}` : ""}
+            {order.providerDetail ? ` · ${String(order.providerDetail)}` : ""}
           </small>}
           <div className="mw-card-actions">
             {Boolean(order.paymentRef) && order.status === "pending" &&

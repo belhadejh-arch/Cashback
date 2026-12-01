@@ -31,11 +31,13 @@ function responseError(req: any, res: any, error: unknown): void {
       event: "paymaster_provider_rejected",
       providerHttpStatus: error.providerHttpStatus,
       providerCode: error.providerCode,
+      providerDetail: error.providerDetail,
     }, "PayMaster rejected the invoice request");
     res.status(error.status).json({
       error: error.code,
       providerCode: error.providerCode,
       providerHttpStatus: error.providerHttpStatus,
+      providerDetail: error.providerDetail,
     });
     return;
   }
@@ -232,6 +234,7 @@ router.post("/cashback/merchant/paymaster/topups", async (req, res) => {
         if (error instanceof PayMasterRequestError) {
           order.providerHttpStatus = error.providerHttpStatus;
           if (error.providerCode) order.providerErrorCode = error.providerCode;
+          if (error.providerDetail) order.providerDetail = error.providerDetail;
         }
         order.updatedAt = Date.now();
         current.audit ??= [];
@@ -245,6 +248,7 @@ router.post("/cashback/merchant/paymaster/topups", async (req, res) => {
           error: order.lastError,
           ...(order.providerHttpStatus ? { providerHttpStatus: order.providerHttpStatus } : {}),
           ...(order.providerErrorCode ? { providerErrorCode: order.providerErrorCode } : {}),
+          ...(order.providerDetail ? { providerDetail: order.providerDetail } : {}),
           at: Date.now(),
         });
         return { result: null };

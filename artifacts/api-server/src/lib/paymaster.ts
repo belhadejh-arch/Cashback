@@ -8,10 +8,25 @@ export class PayMasterRequestError extends CashbackError {
     code: string,
     readonly providerHttpStatus: number,
     readonly providerCode: string | undefined,
+    readonly providerDetail: string | undefined,
   ) {
     super(status, code);
     this.name = "PayMasterRequestError";
   }
+}
+
+function safeProviderDetail(body: any, secrets: string[]): string | undefined {
+  const details = [
+    ...(typeof body?.message === "string" ? [body.message] : []),
+    ...(Array.isArray(body?.errors) ? body.errors.filter((item: unknown): item is string => typeof item === "string") : []),
+  ].map((item) => {
+    let safe = item.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim();
+    for (const secret of secrets.filter((value) => value.length >= 4)) {
+      safe = safe.split(secret).join("[redacted]");
+    }
+    return safe.slice(0, 240);
+  }).filter(Boolean);
+  return details.length ? [...new Set(details)].slice(0, 3).join(" · ").slice(0, 500) : undefined;
 }
 
 export function isDefinitivePayMasterRejection(error: unknown): error is PayMasterRequestError {
@@ -53,7 +68,7 @@ export function assertPayMasterConfigured(): void {
 }
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const { token } = credentials();
+  const { token, merchantId } = credentials();
   let response: Response;
   try {
     response = await fetch(`${API_BASE}${path}`, {
@@ -86,6 +101,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
         retryable ? "PAYMASTER_UNAVAILABLE" : "PAYMASTER_REQUEST_REJECTED",
       response.status,
       providerCode,
+      safeProviderDetail(body, [token, merchantId]),
     );
   }
   return body as T;
