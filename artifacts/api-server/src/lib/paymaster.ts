@@ -2,6 +2,18 @@ import { CashbackError } from "./cashback-neon";
 
 const API_BASE = "https://psp.paymaster.ly";
 
+export class PayMasterRequestError extends CashbackError {
+  constructor(
+    status: number,
+    code: string,
+    readonly providerHttpStatus: number,
+    readonly providerCode: string | undefined,
+  ) {
+    super(status, code);
+    this.name = "PayMasterRequestError";
+  }
+}
+
 export type PayMasterSnapshot = {
   status: "settled" | "pending" | "failed" | "cancelled";
   paymentId: string;
@@ -22,7 +34,7 @@ type PayMasterPayment = {
 };
 
 function credentials() {
-  const token = process.env.PAYMASTER_API_TOKEN?.trim();
+  const token = process.env.PAYMASTER_API_TOKEN?.trim().replace(/^Bearer\s+/i, "");
   const merchantId = process.env.PAYMASTER_MERCHANT_ID?.trim();
   if (!token || !merchantId) throw new CashbackError(503, "PAYMASTER_NOT_CONFIGURED");
   if (token.length > 8192 || merchantId.length > 200 || /[\r\n]/.test(token + merchantId)) {
@@ -59,11 +71,16 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     throw new CashbackError(502, "PAYMASTER_INVALID_RESPONSE");
   }
   if (!response.ok) {
-    throw new CashbackError(
-      response.status === 401 || response.status === 403 ? 503 : 502,
-      response.status === 401 || response.status === 403
-        ? "PAYMASTER_CREDENTIALS_REJECTED"
-        : "PAYMASTER_REQUEST_REJECTED",
+    const providerCode = typeof body?.code === "string" &&
+      /^[a-zA-Z0-9_.-]{1,64}$/.test(body.code) ? body.code : undefined;
+    const credentialsRejected = response.status === 401 || response.status === 403;
+    const retryable = response.status >= 500;
+    throw new PayMasterRequestError(
+      credentialsRejected ? 503 : 502,
+      credentialsRejected ? "PAYMASTER_CREDENTIALS_REJECTED" :
+        retryable ? "PAYMASTER_UNAVAILABLE" : "PAYMASTER_REQUEST_REJECTED",
+      response.status,
+      providerCode,
     );
   }
   return body as T;

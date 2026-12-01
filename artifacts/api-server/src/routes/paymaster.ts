@@ -17,6 +17,7 @@ import {
   getPayMasterPayment,
   isPayMasterCheckoutUrl,
   assertPayMasterConfigured,
+  PayMasterRequestError,
 } from "../lib/paymaster";
 import { applyPayMasterVerification } from "../lib/paymaster-ledger";
 
@@ -24,6 +25,19 @@ const router: IRouter = Router();
 const PROVIDER = "paymaster-card";
 
 function responseError(req: any, res: any, error: unknown): void {
+  if (error instanceof PayMasterRequestError) {
+    req.log.warn({
+      event: "paymaster_provider_rejected",
+      providerHttpStatus: error.providerHttpStatus,
+      providerCode: error.providerCode,
+    }, "PayMaster rejected the invoice request");
+    res.status(error.status).json({
+      error: error.code,
+      providerCode: error.providerCode,
+      providerHttpStatus: error.providerHttpStatus,
+    });
+    return;
+  }
   if (error instanceof CashbackError) {
     res.status(error.status).json({ error: error.code });
     return;
@@ -208,11 +222,17 @@ router.post("/cashback/merchant/paymaster/topups", async (req, res) => {
         );
         if (!order) return { result: null };
         // A network timeout is an unknown provider outcome; keep it uncredited and pending.
-        const terminal = error instanceof CashbackError &&
-          ["PAYMASTER_REQUEST_REJECTED", "PAYMASTER_CREDENTIALS_REJECTED", "PAYMASTER_INVALID_RESPONSE",
-            "PAYMASTER_CONFIGURATION_INVALID", "PAYMASTER_NOT_CONFIGURED"].includes(error.code);
+        const terminalProviderRejection = error instanceof PayMasterRequestError &&
+          error.providerHttpStatus >= 400 && error.providerHttpStatus < 500;
+        const terminal = terminalProviderRejection || (error instanceof CashbackError &&
+          ["PAYMASTER_CREDENTIALS_REJECTED", "PAYMASTER_CONFIGURATION_INVALID",
+            "PAYMASTER_NOT_CONFIGURED"].includes(error.code));
         if (terminal) order.status = "failed";
         order.lastError = error instanceof CashbackError ? error.code : "PAYMASTER_UNAVAILABLE";
+        if (error instanceof PayMasterRequestError) {
+          order.providerHttpStatus = error.providerHttpStatus;
+          if (error.providerCode) order.providerErrorCode = error.providerCode;
+        }
         order.updatedAt = Date.now();
         current.audit ??= [];
         current.audit.unshift({
@@ -223,6 +243,8 @@ router.post("/cashback/merchant/paymaster/topups", async (req, res) => {
           amount: order.amount,
           currency: "LYD",
           error: order.lastError,
+          ...(order.providerHttpStatus ? { providerHttpStatus: order.providerHttpStatus } : {}),
+          ...(order.providerErrorCode ? { providerErrorCode: order.providerErrorCode } : {}),
           at: Date.now(),
         });
         return { result: null };

@@ -18,6 +18,9 @@ const copy = {
     unavailable: "تعذر الاتصال بـPayMaster. تحقق من الإعدادات ثم حاول مجدداً.",
     hint: "سيتم فتح صفحة PayMaster الآمنة لإدخال بيانات البطاقة. لا تُحفظ أرقام البطاقة في CASH BACK.",
     setup: "إعداد التاجر غير مكتمل في PayMaster. تواصل مع الإدارة.",
+    rejected: "رفض PayMaster إنشاء الفاتورة. تحقق الإدارة من رمز الخطأ وحدود الحساب؛ لم يُضف أي رصيد.",
+    paymentLimit: "رفض PayMaster هذا المبلغ بسبب حد الحساب أو حد العملية. راجع الحد المسموح للمبالغ في حساب PayMaster.",
+    diagnostic: "رمز الدعم",
   },
   en: {
     title: "Top up by card with PayMaster", balance: "Current balance", amount: "Amount in Libyan dinars",
@@ -30,6 +33,9 @@ const copy = {
     unavailable: "PayMaster is unavailable. Check its configuration and retry.",
     hint: "You will enter card details on PayMaster's secure page. CASH BACK never stores card numbers.",
     setup: "The PayMaster merchant setup is incomplete. Contact the administrator.",
+    rejected: "PayMaster rejected the invoice. Ask the administrator to check the provider code and account limits; no balance was added.",
+    paymentLimit: "PayMaster rejected this amount due to an account or transaction limit. Check the live limits in the PayMaster account.",
+    diagnostic: "Support code",
   },
   fr: {
     title: "Recharger par carte avec PayMaster", balance: "Solde actuel", amount: "Montant en dinars libyens",
@@ -42,6 +48,9 @@ const copy = {
     unavailable: "PayMaster est indisponible. Vérifiez la configuration puis réessayez.",
     hint: "Les données de carte sont saisies sur la page sécurisée PayMaster. CASH BACK ne stocke aucun numéro de carte.",
     setup: "La configuration du compte PayMaster est incomplète. Contactez l’administration.",
+    rejected: "PayMaster a refusé la facture. Demandez à l’administration de vérifier le code fournisseur et les limites du compte ; aucun solde n’a été ajouté.",
+    paymentLimit: "PayMaster a refusé ce montant en raison d’une limite de compte ou de transaction. Vérifiez les limites actives du compte PayMaster.",
+    diagnostic: "Code support",
   },
 };
 
@@ -58,9 +67,13 @@ function paymentUrl(value: unknown): string | null {
 }
 
 function errorMessage(error: unknown, messages: typeof copy.ar): string {
-  const code = (error as { data?: { error?: unknown } } | null)?.data?.error;
+  const data = (error as { data?: { error?: unknown; providerCode?: unknown } } | null)?.data;
+  const code = data?.error;
+  const providerCode = String(data?.providerCode ?? "").toLowerCase();
   if (code === "PAYMASTER_NOT_CONFIGURED" || code === "PAYMASTER_CONFIGURATION_INVALID") return messages.config;
   if (code === "PAYMASTER_CREDENTIALS_REJECTED") return messages.setup;
+  if (providerCode.includes("paymentlimitexceeded") || providerCode.includes("invalidamount")) return messages.paymentLimit;
+  if (code === "PAYMASTER_REQUEST_REJECTED") return messages.rejected;
   return messages.error;
 }
 
@@ -176,6 +189,10 @@ export function PayMasterTopup({ lang, balance, minimum, maximum, orders, onRefr
         return <article className="mw-card" key={orderId}>
           <strong>{String(order.reference ?? "")} · {money(Number(order.amount))}</strong>
           <p>{String(order.status ?? "")} · {t.reference}: <b dir="ltr">{String(order.paymentRef ?? "—")}</b></p>
+          {Boolean(order.lastError || order.providerErrorCode) && <small data-testid={`paymaster-diagnostic-${orderId}`}>
+            {t.diagnostic}: {String(order.providerErrorCode ?? order.lastError)}
+            {order.providerHttpStatus ? ` · HTTP ${String(order.providerHttpStatus)}` : ""}
+          </small>}
           <div className="mw-card-actions">
             {Boolean(order.paymentRef) && order.status === "pending" &&
               <button
