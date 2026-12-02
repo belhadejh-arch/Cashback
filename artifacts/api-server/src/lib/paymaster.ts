@@ -142,7 +142,7 @@ export async function createPayMasterInvoice(input: {
       },
       amount: { value: input.amount, currency: "LYD" },
       testMode: false,
-      paymentMethod: "BankCard",
+      paymentMethod: "bankcard",
       protocol: { returnUrl: input.returnUrl },
       callbackUrl: input.callbackUrl,
     }),
