@@ -143,8 +143,9 @@ and its `POST /api/v2/invoices` and `GET /api/v2/payments/{id}` operations. Add
 environment. Use a token belonging to an API/BOT user in the PayMaster merchant
 account; never put it in frontend/Vite variables, source code, or chat. The account
 must be enabled for live card payments in LYD.
-For invoice creation, use PayMaster's payment-method alias `bankcard` (the docs'
-example casing `BankCard` is rejected by the live endpoint as an invalid method).
+Use the `BankCard` value for the `paymentMethod` field when PayMaster confirms this
+value for the merchant account. Do not set `paymentMethod` as a Netlify environment
+variable.
 
 Libyan merchants keep both existing administrator-configured manual methods and the
 separate PayMaster card option. Algerian merchants remain on OneClick Navio. Payment

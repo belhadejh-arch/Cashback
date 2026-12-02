@@ -111,7 +111,7 @@ test("invoice request follows PayMaster Libya contract and returns its hosted ca
     assert.equal(body.merchantId, fakeMerchantId);
     assert.equal(body.amount.value, 12.5);
     assert.equal(body.amount.currency, "LYD");
-    assert.equal(body.paymentMethod, "bankcard");
+    assert.equal(body.paymentMethod, "BankCard");
     assert.equal(body.testMode, false);
     assert.equal(body.invoice.orderNo, order.reference);
     assert.equal(body.invoice.expires > new Date().toISOString(), true);
