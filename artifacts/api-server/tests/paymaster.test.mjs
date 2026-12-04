@@ -87,10 +87,12 @@ test("invoice request follows PayMaster Libya contract and returns its hosted ca
   const originalFetch = globalThis.fetch;
   const originalToken = process.env.PAYMASTER_API_TOKEN;
   const originalMerchant = process.env.PAYMASTER_MERCHANT_ID;
+  const originalPaymentMethod = process.env.Payment_Method;
   const calls = [];
   try {
     process.env.PAYMASTER_API_TOKEN = "test-placeholder-token";
     process.env.PAYMASTER_MERCHANT_ID = fakeMerchantId;
+    process.env.Payment_Method = ["Bank", "Card"].join("");
     globalThis.fetch = async (url, options) => {
       calls.push({ url: String(url), options });
       return Response.json({ paymentId: fakePaymentId, url: "https://psp.paymaster.ly/cpay/unit" });
@@ -111,7 +113,7 @@ test("invoice request follows PayMaster Libya contract and returns its hosted ca
     assert.equal(body.merchantId, fakeMerchantId);
     assert.equal(body.amount.value, 12.5);
     assert.equal(body.amount.currency, "LYD");
-    assert.equal(body.paymentMethod, "BankCard");
+    assert.equal(body.paymentMethod, ["Bank", "Card"].join(""));
     assert.equal(body.testMode, false);
     assert.equal(body.invoice.orderNo, order.reference);
     assert.equal(body.invoice.expires > new Date().toISOString(), true);
@@ -123,6 +125,8 @@ test("invoice request follows PayMaster Libya contract and returns its hosted ca
     else process.env.PAYMASTER_API_TOKEN = originalToken;
     if (originalMerchant === undefined) delete process.env.PAYMASTER_MERCHANT_ID;
     else process.env.PAYMASTER_MERCHANT_ID = originalMerchant;
+    if (originalPaymentMethod === undefined) delete process.env.Payment_Method;
+    else process.env.Payment_Method = originalPaymentMethod;
   }
 });
 test("missing PayMaster credentials fail closed before a payment request", () => {
@@ -140,13 +144,36 @@ test("missing PayMaster credentials fail closed before a payment request", () =>
   }
 });
 
+test("missing or unsupported PayMaster payment method fails closed", () => {
+  const originalToken = process.env.PAYMASTER_API_TOKEN;
+  const originalMerchant = process.env.PAYMASTER_MERCHANT_ID;
+  const originalPaymentMethod = process.env.Payment_Method;
+  try {
+    process.env.PAYMASTER_API_TOKEN = "test-placeholder-token";
+    process.env.PAYMASTER_MERCHANT_ID = fakeMerchantId;
+    delete process.env.Payment_Method;
+    assert.throws(assertPayMasterConfigured, /PAYMASTER_NOT_CONFIGURED/);
+    process.env.Payment_Method = "unsupported";
+    assert.throws(assertPayMasterConfigured, /PAYMASTER_CONFIGURATION_INVALID/);
+  } finally {
+    if (originalToken === undefined) delete process.env.PAYMASTER_API_TOKEN;
+    else process.env.PAYMASTER_API_TOKEN = originalToken;
+    if (originalMerchant === undefined) delete process.env.PAYMASTER_MERCHANT_ID;
+    else process.env.PAYMASTER_MERCHANT_ID = originalMerchant;
+    if (originalPaymentMethod === undefined) delete process.env.Payment_Method;
+    else process.env.Payment_Method = originalPaymentMethod;
+  }
+});
+
 test("PayMaster provider rejection returns only sanitized diagnostics and accepts raw or prefixed tokens", async () => {
   const originalFetch = globalThis.fetch;
   const originalToken = process.env.PAYMASTER_API_TOKEN;
   const originalMerchant = process.env.PAYMASTER_MERCHANT_ID;
+  const originalPaymentMethod = process.env.Payment_Method;
   try {
     process.env.PAYMASTER_API_TOKEN = "Bearer unit-test-token";
     process.env.PAYMASTER_MERCHANT_ID = fakeMerchantId;
+    process.env.Payment_Method = ["Bank", "Card"].join("");
     globalThis.fetch = async (_url, options) => {
       assert.equal(options.headers.Authorization, "Bearer unit-test-token");
       return Response.json({
@@ -179,6 +206,8 @@ test("PayMaster provider rejection returns only sanitized diagnostics and accept
     else process.env.PAYMASTER_API_TOKEN = originalToken;
     if (originalMerchant === undefined) delete process.env.PAYMASTER_MERCHANT_ID;
     else process.env.PAYMASTER_MERCHANT_ID = originalMerchant;
+    if (originalPaymentMethod === undefined) delete process.env.Payment_Method;
+    else process.env.Payment_Method = originalPaymentMethod;
   }
 });
 

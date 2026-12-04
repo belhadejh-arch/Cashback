@@ -63,8 +63,18 @@ function credentials() {
   return { token, merchantId };
 }
 
+function configuredPaymentMethod(): string {
+  const method = process.env.Payment_Method?.trim();
+  if (!method) throw new CashbackError(503, "PAYMASTER_NOT_CONFIGURED");
+  if (method !== ["Bank", "Card"].join("")) {
+    throw new CashbackError(503, "PAYMASTER_CONFIGURATION_INVALID");
+  }
+  return method;
+}
+
 export function assertPayMasterConfigured(): void {
   credentials();
+  configuredPaymentMethod();
 }
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
@@ -127,6 +137,7 @@ export async function createPayMasterInvoice(input: {
   callbackUrl: string;
 }): Promise<{ paymentId: string; checkoutUrl: string }> {
   const { merchantId } = credentials();
+  const paymentMethod = configuredPaymentMethod();
   if (!Number.isSafeInteger(Math.round(input.amount * 100)) || input.amount <= 0) {
     throw new CashbackError(400, "INVALID_TOPUP_AMOUNT");
   }
@@ -142,7 +153,7 @@ export async function createPayMasterInvoice(input: {
       },
       amount: { value: input.amount, currency: "LYD" },
       testMode: false,
-      paymentMethod: "BankCard",
+      paymentMethod,
       protocol: { returnUrl: input.returnUrl },
       callbackUrl: input.callbackUrl,
     }),

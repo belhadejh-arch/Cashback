@@ -140,12 +140,12 @@ production database variable; it is not a frontend build error.
 The card checkout uses the official PayMaster Libya API (`https://psp.paymaster.ly`)
 and its `POST /api/v2/invoices` and `GET /api/v2/payments/{id}` operations. Add
 `PAYMASTER_API_TOKEN` and `PAYMASTER_MERCHANT_ID` to Netlify's **Production / Functions**
-environment. Use a token belonging to an API/BOT user in the PayMaster merchant
+environment. Set `Payment_Method` to the exact card method value supplied by
+PayMaster. The backend validates this setting and sends it as the documented
+`paymentMethod` request field; keep it in Netlify Functions, not frontend/Vite
+variables. Use a token belonging to an API/BOT user in the PayMaster merchant
 account; never put it in frontend/Vite variables, source code, or chat. The account
 must be enabled for live card payments in LYD.
-Use the `BankCard` value for the `paymentMethod` field when PayMaster confirms this
-value for the merchant account. Do not set `paymentMethod` as a Netlify environment
-variable.
 
 Libyan merchants keep both existing administrator-configured manual methods and the
 separate PayMaster card option. Algerian merchants remain on OneClick Navio. Payment
