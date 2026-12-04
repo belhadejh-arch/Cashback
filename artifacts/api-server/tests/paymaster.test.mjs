@@ -26,12 +26,7 @@ async function bundledModule(entry, databaseStub = false) {
 }
 
 const {
-  createPayMasterInvoice,
   getPayMasterPayment,
-  isPayMasterCheckoutUrl,
-  assertPayMasterConfigured,
-  isDefinitivePayMasterRejection,
-  PayMasterRequestError,
 } = await bundledModule("../src/lib/paymaster.ts", true);
 const { applyPayMasterVerification } = await bundledModule("../src/lib/paymaster-ledger.ts");
 const fakePaymentId = "unit-payment-4721";
@@ -71,109 +66,13 @@ function newState() {
   };
 }
 
-test("only HTTPS links on the official PayMaster payment domain are accepted", () => {
-  assert.equal(isPayMasterCheckoutUrl("https://psp.paymaster.ly/cpay/unit"), true);
-  assert.equal(isPayMasterCheckoutUrl("https://secure.psp.paymaster.ly/cpay/unit"), true);
-  for (const value of [
-    "http://psp.paymaster.ly/cpay/unit",
-    "https://evil.example/cpay/unit",
-    "https://psp.paymaster.ly.evil.example/cpay/unit",
-    "https://user@psp.paymaster.ly/cpay/unit",
-    "invalid",
-  ]) assert.equal(isPayMasterCheckoutUrl(value), false);
-});
-
-test("invoice request follows PayMaster Libya contract and returns its hosted card link", async () => {
-  const originalFetch = globalThis.fetch;
-  const originalToken = process.env.PAYMASTER_API_TOKEN;
-  const originalMerchant = process.env.PAYMASTER_MERCHANT_ID;
-  const originalPaymentMethod = process.env.Payment_Method;
-  const calls = [];
-  try {
-    process.env.PAYMASTER_API_TOKEN = "test-placeholder-token";
-    process.env.PAYMASTER_MERCHANT_ID = fakeMerchantId;
-    process.env.Payment_Method = ["Bank", "Card"].join("");
-    globalThis.fetch = async (url, options) => {
-      calls.push({ url: String(url), options });
-      return Response.json({ paymentId: fakePaymentId, url: "https://psp.paymaster.ly/cpay/unit" });
-    };
-    const result = await createPayMasterInvoice({
-      orderNo: order.reference,
-      description: "merchant funds",
-      amount: 12.5,
-      returnUrl: "https://cashback.example/merchant/topups?paymasterOrder=top_unit123",
-      callbackUrl: "https://cashback.example/api/cashback/merchant/paymaster/notifications",
-    });
-    assert.deepEqual(result, { paymentId: fakePaymentId, checkoutUrl: "https://psp.paymaster.ly/cpay/unit" });
-    assert.equal(calls.length, 1);
-    assert.equal(calls[0].url, "https://psp.paymaster.ly/api/v2/invoices");
-    assert.equal(calls[0].options.headers.Authorization, "Bearer test-placeholder-token");
-    assert.equal(calls[0].options.headers["Idempotency-Key"], order.reference);
-    const body = JSON.parse(calls[0].options.body);
-    assert.equal(body.merchantId, fakeMerchantId);
-    assert.equal(body.amount.value, 12.5);
-    assert.equal(body.amount.currency, "LYD");
-    assert.equal(body.paymentMethod, ["Bank", "Card"].join(""));
-    assert.equal(body.testMode, false);
-    assert.equal(body.invoice.orderNo, order.reference);
-    assert.equal(body.invoice.expires > new Date().toISOString(), true);
-    assert.equal(body.protocol.returnUrl.includes("paymasterOrder=top_unit123"), true);
-    assert.ok(body.callbackUrl.endsWith("/paymaster/notifications"));
-  } finally {
-    globalThis.fetch = originalFetch;
-    if (originalToken === undefined) delete process.env.PAYMASTER_API_TOKEN;
-    else process.env.PAYMASTER_API_TOKEN = originalToken;
-    if (originalMerchant === undefined) delete process.env.PAYMASTER_MERCHANT_ID;
-    else process.env.PAYMASTER_MERCHANT_ID = originalMerchant;
-    if (originalPaymentMethod === undefined) delete process.env.Payment_Method;
-    else process.env.Payment_Method = originalPaymentMethod;
-  }
-});
-test("missing PayMaster credentials fail closed before a payment request", () => {
-  const originalToken = process.env.PAYMASTER_API_TOKEN;
-  const originalMerchant = process.env.PAYMASTER_MERCHANT_ID;
-  try {
-    delete process.env.PAYMASTER_API_TOKEN;
-    delete process.env.PAYMASTER_MERCHANT_ID;
-    assert.throws(assertPayMasterConfigured, /PAYMASTER_NOT_CONFIGURED/);
-  } finally {
-    if (originalToken === undefined) delete process.env.PAYMASTER_API_TOKEN;
-    else process.env.PAYMASTER_API_TOKEN = originalToken;
-    if (originalMerchant === undefined) delete process.env.PAYMASTER_MERCHANT_ID;
-    else process.env.PAYMASTER_MERCHANT_ID = originalMerchant;
-  }
-});
-
-test("missing or unsupported PayMaster payment method fails closed", () => {
-  const originalToken = process.env.PAYMASTER_API_TOKEN;
-  const originalMerchant = process.env.PAYMASTER_MERCHANT_ID;
-  const originalPaymentMethod = process.env.Payment_Method;
-  try {
-    process.env.PAYMASTER_API_TOKEN = "test-placeholder-token";
-    process.env.PAYMASTER_MERCHANT_ID = fakeMerchantId;
-    delete process.env.Payment_Method;
-    assert.throws(assertPayMasterConfigured, /PAYMASTER_NOT_CONFIGURED/);
-    process.env.Payment_Method = "unsupported";
-    assert.throws(assertPayMasterConfigured, /PAYMASTER_CONFIGURATION_INVALID/);
-  } finally {
-    if (originalToken === undefined) delete process.env.PAYMASTER_API_TOKEN;
-    else process.env.PAYMASTER_API_TOKEN = originalToken;
-    if (originalMerchant === undefined) delete process.env.PAYMASTER_MERCHANT_ID;
-    else process.env.PAYMASTER_MERCHANT_ID = originalMerchant;
-    if (originalPaymentMethod === undefined) delete process.env.Payment_Method;
-    else process.env.Payment_Method = originalPaymentMethod;
-  }
-});
-
 test("PayMaster provider rejection returns only sanitized diagnostics and accepts raw or prefixed tokens", async () => {
   const originalFetch = globalThis.fetch;
   const originalToken = process.env.PAYMASTER_API_TOKEN;
   const originalMerchant = process.env.PAYMASTER_MERCHANT_ID;
-  const originalPaymentMethod = process.env.Payment_Method;
   try {
     process.env.PAYMASTER_API_TOKEN = "Bearer unit-test-token";
     process.env.PAYMASTER_MERCHANT_ID = fakeMerchantId;
-    process.env.Payment_Method = ["Bank", "Card"].join("");
     globalThis.fetch = async (_url, options) => {
       assert.equal(options.headers.Authorization, "Bearer unit-test-token");
       return Response.json({
@@ -183,31 +82,22 @@ test("PayMaster provider rejection returns only sanitized diagnostics and accept
       }, { status: 400 });
     };
     await assert.rejects(
-      createPayMasterInvoice({
-        orderNo: order.reference, description: "unit test", amount: 12.5,
-        returnUrl: "https://cashback.example/merchant/topups",
-        callbackUrl: "https://cashback.example/api/cashback/merchant/paymaster/notifications",
-      }),
+      getPayMasterPayment(fakePaymentId),
       (error) => {
         assert.equal(error.code, "PAYMASTER_REQUEST_REJECTED");
         assert.equal(error.providerHttpStatus, 400);
         assert.equal(error.providerCode, "validation_error");
         assert.equal(error.providerDetail, "Token [redacted] rejected for [redacted]. · Check the payment operation.");
         assert.equal(error.message, "PAYMASTER_REQUEST_REJECTED");
-        assert.equal(isDefinitivePayMasterRejection(error), true);
         return true;
       },
     );
-    const retryable = new PayMasterRequestError(502, "PAYMASTER_UNAVAILABLE", 503, "service_unavailable");
-    assert.equal(isDefinitivePayMasterRejection(retryable), false);
   } finally {
     globalThis.fetch = originalFetch;
     if (originalToken === undefined) delete process.env.PAYMASTER_API_TOKEN;
     else process.env.PAYMASTER_API_TOKEN = originalToken;
     if (originalMerchant === undefined) delete process.env.PAYMASTER_MERCHANT_ID;
     else process.env.PAYMASTER_MERCHANT_ID = originalMerchant;
-    if (originalPaymentMethod === undefined) delete process.env.Payment_Method;
-    else process.env.Payment_Method = originalPaymentMethod;
   }
 });
 
@@ -304,23 +194,27 @@ for (const [providerStatus, localStatus] of [["pending", "pending"], ["failed", 
   });
 }
 
-test("PayMaster card orders cannot be created or approved through the manual funding routes", async () => {
+test("Libyan merchants use manual funding only; historical PayMaster orders remain verifiable", async () => {
   const routes = await readFile(new URL("../src/routes/cashback-merchant.ts", import.meta.url), "utf8");
   assert.match(routes, /\["oneclick-navio", "paymaster-card"\]\.includes\(parsed\.data\.paymentMethodId\)/);
   assert.match(routes, /\["oneclick-navio", "paymaster-card", "chargily"\]\.includes\(request\.paymentMethodId\)/);
   const ui = await readFile(new URL("../../cashback-app/src/components/merchant-workspace/MerchantWorkspace.tsx", import.meta.url), "utf8");
   assert.match(ui, /!?\['oneclick-navio', 'paymaster-card', 'chargily'\]\.includes\(str\(r\.id\)\)/);
-  assert.match(ui, /merchantCountry === 'Libya' && <><PayMasterTopup/);
+  assert.doesNotMatch(ui, /PayMasterTopup/);
+  assert.doesNotMatch(ui, /payerReference:'Payer reference'|payerReference:'Référence du payeur'|payerReference:'مرجع الدافع'/);
+  assert.doesNotMatch(ui, /CCP/);
+  assert.match(ui, /mw-topup-proof-box/);
+  assert.match(ui, /انسخ رقم الحساب وتوجّه إلى محفظة الدفع الخاصة بك/);
   assert.match(ui, /onSubmit=\{requestTopup\}/);
   assert.match(ui, /merchantCountry === 'Algeria' && <><NavioTopup/);
   const admin = await readFile(new URL("../../cashback-app/src/components/merchant-workspace/MerchantAdminPanel.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(admin, /CCP/);
   assert.match(admin, /!\['oneclick-navio','paymaster-card','chargily'\]\.includes\(text\(r\.paymentMethodId\)\)/);
   assert.match(admin, /paymasterConfirmedTotal/);
   assert.match(admin, /paymasterFailedOrders\.length/);
   const paymasterRoute = await readFile(new URL("../src/routes/paymaster.ts", import.meta.url), "utf8");
-  assert.match(paymasterRoute, /providerErrorCode/);
-  assert.match(paymasterRoute, /isDefinitivePayMasterRejection\(error\)/);
+  assert.match(paymasterRoute, /PAYMASTER_DISABLED/);
+  assert.match(paymasterRoute, /\/topups\/:id\/verify/);
+  assert.match(paymasterRoute, /\/notifications/);
   assert.match(admin, /providerErrorCode','lastError'/);
-  const paymasterUi = await readFile(new URL("../../cashback-app/src/components/merchant-workspace/PayMasterTopup.tsx", import.meta.url), "utf8");
-  assert.match(paymasterUi, /order\.providerErrorCode \?\? order\.lastError/);
 });

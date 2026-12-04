@@ -144,6 +144,10 @@
 .mw-payment-instructions span {color:hsl(var(--mw-muted));font-size:10px}
 .mw-payment-instructions strong {font-size:13px;overflow-wrap:anywhere}
 .mw-payment-instructions p {margin:0;font-size:12px;line-height:1.6;overflow-wrap:anywhere}
+.mw-topup-proof-box {padding:15px;border:1px solid hsl(var(--mw-orange)/.4);border-radius:14px;background:hsl(var(--mw-orange)/.07)}
+.mw-topup-proof-box .mw-field {gap:9px}
+.mw-topup-proof-box .mw-file {width:100%;padding:12px;border:1px dashed hsl(var(--mw-orange)/.55);border-radius:10px;background:hsl(var(--mw-bg)/.5);color:hsl(var(--mw-text))}
+.mw-topup-proof-box .mw-file:focus-visible {outline:2px solid hsl(var(--mw-orange));outline-offset:2px}
 .mw-reason {max-width:250px}
 .mw-file {font-size:11px;color:hsl(var(--mw-muted))}
 .mw-more-grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}

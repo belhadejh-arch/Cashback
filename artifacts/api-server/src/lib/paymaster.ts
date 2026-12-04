@@ -29,11 +29,6 @@ function safeProviderDetail(body: any, secrets: string[]): string | undefined {
   return details.length ? [...new Set(details)].slice(0, 3).join(" · ").slice(0, 500) : undefined;
 }
 
-export function isDefinitivePayMasterRejection(error: unknown): error is PayMasterRequestError {
-  return error instanceof PayMasterRequestError &&
-    error.providerHttpStatus >= 400 && error.providerHttpStatus < 500;
-}
-
 export type PayMasterSnapshot = {
   status: "settled" | "pending" | "failed" | "cancelled";
   paymentId: string;
@@ -61,20 +56,6 @@ function credentials() {
     throw new CashbackError(503, "PAYMASTER_CONFIGURATION_INVALID");
   }
   return { token, merchantId };
-}
-
-function configuredPaymentMethod(): string {
-  const method = process.env.Payment_Method?.trim();
-  if (!method) throw new CashbackError(503, "PAYMASTER_NOT_CONFIGURED");
-  if (method !== ["Bank", "Card"].join("")) {
-    throw new CashbackError(503, "PAYMASTER_CONFIGURATION_INVALID");
-  }
-  return method;
-}
-
-export function assertPayMasterConfigured(): void {
-  credentials();
-  configuredPaymentMethod();
 }
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
@@ -115,54 +96,6 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     );
   }
   return body as T;
-}
-
-export function isPayMasterCheckoutUrl(value: unknown): value is string {
-  if (typeof value !== "string") return false;
-  try {
-    const url = new URL(value);
-    return url.protocol === "https:" &&
-      (url.hostname === "psp.paymaster.ly" || url.hostname.endsWith(".psp.paymaster.ly")) &&
-      !url.username && !url.password;
-  } catch {
-    return false;
-  }
-}
-
-export async function createPayMasterInvoice(input: {
-  orderNo: string;
-  description: string;
-  amount: number;
-  returnUrl: string;
-  callbackUrl: string;
-}): Promise<{ paymentId: string; checkoutUrl: string }> {
-  const { merchantId } = credentials();
-  const paymentMethod = configuredPaymentMethod();
-  if (!Number.isSafeInteger(Math.round(input.amount * 100)) || input.amount <= 0) {
-    throw new CashbackError(400, "INVALID_TOPUP_AMOUNT");
-  }
-  const result = await request<{ paymentId?: string | number; url?: string }>("/api/v2/invoices", {
-    method: "POST",
-    headers: { "Idempotency-Key": input.orderNo },
-    body: JSON.stringify({
-      merchantId,
-      invoice: {
-        description: input.description.slice(0, 120),
-        orderNo: input.orderNo,
-        expires: new Date(Date.now() + 30 * 60_000).toISOString(),
-      },
-      amount: { value: input.amount, currency: "LYD" },
-      testMode: false,
-      paymentMethod,
-      protocol: { returnUrl: input.returnUrl },
-      callbackUrl: input.callbackUrl,
-    }),
-  });
-  const paymentId = String(result.paymentId ?? "");
-  if (!paymentId || paymentId.length > 128 || !isPayMasterCheckoutUrl(result.url)) {
-    throw new CashbackError(502, "PAYMASTER_INVALID_RESPONSE");
-  }
-  return { paymentId, checkoutUrl: result.url };
 }
 
 export async function getPayMasterPayment(paymentId: string): Promise<PayMasterSnapshot> {

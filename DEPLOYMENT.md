@@ -135,36 +135,19 @@ Verify `/api/cashback/health` returns HTTP 200 JSON and that
 `BACKEND_NOT_CONFIGURED` means the Functions environment still lacks the required
 production database variable; it is not a frontend build error.
 
-### PayMaster card top-ups for Libyan merchants
+### Libya merchant top-ups
 
-The card checkout uses the official PayMaster Libya API (`https://psp.paymaster.ly`)
-and its `POST /api/v2/invoices` and `GET /api/v2/payments/{id}` operations. Add
-`PAYMASTER_API_TOKEN` and `PAYMASTER_MERCHANT_ID` to Netlify's **Production / Functions**
-environment. Set `Payment_Method` to the exact card method value supplied by
-PayMaster. The backend validates this setting and sends it as the documented
-`paymentMethod` request field; keep it in Netlify Functions, not frontend/Vite
-variables. Use a token belonging to an API/BOT user in the PayMaster merchant
-account; never put it in frontend/Vite variables, source code, or chat. The account
-must be enabled for live card payments in LYD.
+Libyan merchants use the administrator-configured manual funding methods only.
+New PayMaster invoice creation is disabled in the user interface and the API returns
+HTTP 410 for new checkout requests. Historical PayMaster records are retained, and
+server-side verification/notifications remain available only to reconcile payments
+that were already created. Do not add a PayMaster card option to the manual methods.
 
-Libyan merchants keep both existing administrator-configured manual methods and the
-separate PayMaster card option. Algerian merchants remain on OneClick Navio. Payment
-data is entered only on PayMaster's HTTPS checkout page. CASH BACK creates a pending
-order first, sends a unique idempotency key and saved order number, then credits only
-after the server re-fetches the payment from PayMaster and verifies merchant ID,
-order number, invoice amount, LYD currency, and `testMode=false`. Only `Settled`
-credits. The return page and provider notification are hints, never payment proof.
-Verification and wallet credit use the existing atomic state transaction, and a
-replayed return/notification cannot credit twice. Manual admin approval cannot
-bypass verification for PayMaster gateway orders. No PayMaster test-mode checkout is
-initiated by this setup.
-
-If invoice creation is rejected, the merchant order and admin collection log show
-only PayMaster's sanitized error code and HTTP status (never its response message or
-credentials). 4xx provider rejections are recorded as failed; network and provider
-5xx outcomes stay uncredited and non-terminal because the remote result may be
-unknown. A token saved with or without the `Bearer ` prefix is normalized by the
-backend.
+If historical PayMaster orders still need reconciliation, keep
+`PAYMASTER_API_TOKEN` and `PAYMASTER_MERCHANT_ID` in Netlify **Production / Functions**
+until they are settled or expired. `Payment_Method` and `PAYMASTER_APP_URL` are no
+longer required for new Libyan top-ups. Algerian merchants continue to use OneClick
+Navio, and existing manual funding records are preserved.
 
 ## Legacy deployment option: Render API
 

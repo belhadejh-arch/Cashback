@@ -18,7 +18,6 @@ import {
 import { deliverFile } from '../../lib/fileDelivery';
 import './merchant-workspace.css';
 import { NavioTopup } from './NavioTopup';
-import { PayMasterTopup } from './PayMasterTopup';
 
 type Lang = 'ar' | 'en' | 'fr';
 type Theme = 'dark' | 'light';
@@ -68,7 +67,8 @@ const words: Record<Lang, Copy> = {
     visits:'Transactions', lastPurchase:'Last transaction', noCustomers:'No customers yet.',
     payoutHint:'Two separate balances, two separate purposes.', requestWithdrawal:'Request withdrawal',
     topupBalanceHint:'Top-up funds are separate from QR payments.', requestTopup:'Submit top-up request',
-    amountLabel:'Amount', paymentMethod:'Payment method', payerReference:'Payer reference', proof:'Payment proof',transferReceipt:'Transfer receipt',
+    amountLabel:'Amount', paymentMethod:'Payment method', proof:'Payment proof',proofHint:'Upload a clear image of the transfer receipt.',transferReceipt:'Transfer receipt',
+    libyaPaymentInstruction:'Copy the account number, open your payment wallet, and transfer funds from your bank account to your CASH BACK wallet.',
     accountDetails:'Receiving account details', submit:'Submit request', noMethods:'No active payment methods are available.',
     formError:'Complete all required fields.', requestError:'Request could not be submitted.', submitted:'Request submitted.',
     withdrawalsHint:'Track each payout request from review through payment.', topupsHint:'Funding requests and their review status.',
@@ -94,7 +94,7 @@ const words: Record<Lang, Copy> = {
     withdrawalLimitError:'The withdrawal amount exceeds your available QR proceeds.',
     methodUnavailableError:'This payment method is no longer available.',
     sensitiveRequests:'Sensitive change requests',noSensitiveRequests:'No sensitive profile changes submitted.',
-    reviewed:'Reviewed',requestedChanges:'Requested changes',beneficiary:'Beneficiary',account:'Account / IBAN / CCP',instructions:'Payment instructions',
+    reviewed:'Reviewed',requestedChanges:'Requested changes',beneficiary:'Beneficiary',account:'Account number or IBAN',instructions:'Payment instructions',
     chargilyPay:'Chargily Pay (CIB & Edahabia)', payWithChargily:'Pay with Chargily Pay', algeriaOnlyTopup:'Instant secure top-up via Chargily Pay (CIB / Edahabia). Minimum 1,000 DZD.', topupSuccess:'Payment successful! Your balance has been updated.', topupFailed:'Payment was cancelled or failed. Please try again.',
   },
   fr: {
@@ -126,7 +126,8 @@ const words: Record<Lang, Copy> = {
     visits:'Transactions', lastPurchase:'Dernière opération', noCustomers:'Aucun client pour le moment.',
     payoutHint:'Deux soldes distincts, deux usages différents.', requestWithdrawal:'Demander un retrait',
     topupBalanceHint:'Les fonds alimentés sont séparés des paiements QR.', requestTopup:'Demander un rechargement',
-    amountLabel:'Montant', paymentMethod:'Mode de paiement', payerReference:'Référence du payeur', proof:'Justificatif',transferReceipt:'Justificatif de virement',
+    amountLabel:'Montant', paymentMethod:'Mode de paiement', proof:'Justificatif',proofHint:'Ajoutez une image lisible du reçu de transfert.',transferReceipt:'Justificatif de virement',
+    libyaPaymentInstruction:'Copiez le numéro de compte, ouvrez votre portefeuille de paiement et transférez les fonds de votre compte bancaire vers votre portefeuille CASH BACK.',
     accountDetails:'Coordonnées de réception', submit:'Envoyer la demande', noMethods:'Aucun moyen de paiement actif.',
     formError:'Veuillez remplir les champs obligatoires.', requestError:'La demande n’a pas pu être envoyée.', submitted:'Demande envoyée.',
     withdrawalsHint:'Suivez chaque retrait, de la vérification au paiement.', topupsHint:'Demandes de financement et leur statut.',
@@ -152,7 +153,7 @@ const words: Record<Lang, Copy> = {
     withdrawalLimitError:'Le retrait dépasse vos recettes QR disponibles.',
     methodUnavailableError:'Ce mode de paiement n’est plus disponible.',
     sensitiveRequests:'Demandes de modification sensibles',noSensitiveRequests:'Aucune demande de modification sensible.',
-    reviewed:'Examiné',requestedChanges:'Modifications demandées',beneficiary:'Bénéficiaire',account:'Compte / IBAN / CCP',instructions:'Instructions de paiement',
+    reviewed:'Examiné',requestedChanges:'Modifications demandées',beneficiary:'Bénéficiaire',account:'Numéro de compte ou IBAN',instructions:'Instructions de paiement',
     chargilyPay:'Chargily Pay (CIB & Edahabia)', payWithChargily:'Payer avec Chargily Pay', algeriaOnlyTopup:'Rechargement instantané et sécurisé via Chargily Pay (CIB / Edahabia). Minimum 1 000 DZD.', topupSuccess:'Paiement réussi ! Votre solde a été mis à jour.', topupFailed:'Le paiement a échoué ou a été annulé. Réessayez.',
   },
   ar: {
@@ -184,7 +185,8 @@ const words: Record<Lang, Copy> = {
     visits:'المعاملات', lastPurchase:'آخر معاملة', noCustomers:'لا يوجد زبائن بعد.',
     payoutHint:'رصيدان منفصلان واستخدامان مختلفان.', requestWithdrawal:'طلب سحب',
     topupBalanceHint:'الرصيد الممول منفصل عن مدفوعات QR.', requestTopup:'إرسال طلب تمويل',
-    amountLabel:'المبلغ', paymentMethod:'طريقة الدفع', payerReference:'مرجع الدافع', proof:'إثبات الدفع',transferReceipt:'وصل التحويل',
+    amountLabel:'المبلغ', paymentMethod:'طريقة الدفع', proof:'إثبات الدفع',proofHint:'أرفق صورة واضحة لإثبات التحويل.',transferReceipt:'وصل التحويل',
+    libyaPaymentInstruction:'انسخ رقم الحساب وتوجّه إلى محفظة الدفع الخاصة بك، ثم حوّل الرصيد من حسابك البنكي إلى محفظتك في كاش باك.',
     accountDetails:'تفاصيل حساب الاستلام', submit:'إرسال الطلب', noMethods:'لا توجد وسائل دفع نشطة.',
     formError:'أكمل جميع الحقول المطلوبة.', requestError:'تعذر إرسال الطلب.', submitted:'تم إرسال الطلب.',
     withdrawalsHint:'تابع طلبات السحب من المراجعة إلى الدفع.', topupsHint:'طلبات التمويل وحالة مراجعتها.',
@@ -210,7 +212,7 @@ const words: Record<Lang, Copy> = {
     withdrawalLimitError:'مبلغ السحب يتجاوز عائدات QR المتاحة.',
     methodUnavailableError:'وسيلة الدفع هذه لم تعد متاحة.',
     sensitiveRequests:'طلبات تعديل البيانات الحساسة',noSensitiveRequests:'لا توجد طلبات تعديل حساسة.',
-    reviewed:'تمت المراجعة',requestedChanges:'التعديلات المطلوبة',beneficiary:'المستفيد',account:'رقم الحساب أو IBAN أو CCP',instructions:'تعليمات الدفع',
+    reviewed:'تمت المراجعة',requestedChanges:'التعديلات المطلوبة',beneficiary:'المستفيد',account:'رقم الحساب أو IBAN',instructions:'تعليمات الدفع',
     chargilyPay:'بوابة Chargily Pay (CIB و EDAHABIA)', payWithChargily:'الدفع عبر Chargily Pay', algeriaOnlyTopup:'شحن فوري وآمن عبر بوابة Chargily Pay (بطاقة CIB والذهبية). الحد الأدنى 1000 دج.', topupSuccess:'تم الدفع بنجاح! تم تحديث رصيدك.', topupFailed:'فشلت عملية الدفع أو تم إلغاؤها. حاول مجدداً.',
   },
 };
@@ -495,7 +497,7 @@ export function MerchantWorkspace(props: MerchantWorkspaceProps) {
     }
     try {
       const upload = await doUpload(proof,'topup-proof');
-      await createTopup.mutateAsync({ data:{ amount:num(form.amount), paymentMethodId:form.paymentMethodId, payerReference:form.payerReference || undefined, uploadId:upload.uploadId, objectPath:upload.objectPath } });
+      await createTopup.mutateAsync({ data:{ amount:num(form.amount), paymentMethodId:form.paymentMethodId, uploadId:upload.uploadId, objectPath:upload.objectPath } });
       invalidating(); setForm({}); setProof(null); setMessage(t.submitted);
     } catch (error) { setMessage(friendlyApiError(error)); } finally { setBusy(false); }
   };
@@ -532,7 +534,7 @@ export function MerchantWorkspace(props: MerchantWorkspaceProps) {
       ...[
         ...approvedClaims.map(r => ['invoice',str(r.id),dateOf(r),statusOf(r),num(r.amount),str(first(r,'invoiceNumber','invoice'))]),
         ...cbpays.map(r => ['qr-payment',str(r.id),dateOf(r),statusOf(r),num(r.amount),str(first(r,'reference','cid'))]),
-        ...topups.map(r => ['topup',str(r.id),dateOf(r),statusOf(r),num(r.amount),str(first(r,'reference','payerReference'))]),
+        ...topups.map(r => ['topup',str(r.id),dateOf(r),statusOf(r),num(r.amount),str(first(r,'reference'))]),
         ...withdrawals.map(r => ['withdrawal',str(r.id),dateOf(r),statusOf(r),num(r.amount),str(first(r,'transferReference','method'))]),
       ].map(row => row.map(escapeCsv)),
     ];
@@ -554,7 +556,7 @@ export function MerchantWorkspace(props: MerchantWorkspaceProps) {
     const transferProofId = str(first(r,'transferProofId'));
       return <tr key={str(r.id, `${kind}-${i}`)} data-testid={`row-${kind}-${str(r.id,String(i))}`}>
         <td>{str(first(r,'invoiceNumber','reference','id'), '—')}</td>
-        <td>{kind === 'invoice' ? <span>{resolvedCustomerName}{customerRecord?.phone ? <small className="mw-table-secondary">{str(customerRecord.phone)}</small> : null}</span> : kind === 'withdrawal' ? str(first(r,'transferReference'),str(first(r,'method'),t.method)) : str(first(r,'method','paymentMethodName','payerReference'), kind === 'qr' ? t.QR : t.method)}</td>
+        <td>{kind === 'invoice' ? <span>{resolvedCustomerName}{customerRecord?.phone ? <small className="mw-table-secondary">{str(customerRecord.phone)}</small> : null}</span> : kind === 'withdrawal' ? str(first(r,'transferReference'),str(first(r,'method'),t.method)) : str(first(r,'method','paymentMethodName'), kind === 'qr' ? t.QR : t.method)}</td>
         <td>{dateOf(r)}</td><td>{money(num(first(r,'amount','total')))}</td>
         {kind === 'invoice' && <td>{money(num(first(r,'cashback','rewardAmount')))}</td>}<td>{statusPill(status)}{kind === 'topup' && num(first(r,'commissionSettlementAmount'))>0 && <small className="mw-table-secondary">{t.fundedSettlement}: {money(num(r.commissionSettlementAmount))}</small>}{kind === 'topup' && status === 'rejected' && str(first(r,'reason')) && <small className="mw-table-secondary">{t.rejectionReason}: {str(r.reason)}</small>}{kind === 'withdrawal' && transferProofId && <a className="mw-table-secondary" href={`/api/cashback/media/${encodeURIComponent(transferProofId)}`} target="_blank" rel="noreferrer">{t.transferReceipt}</a>}</td>
       </tr>;
@@ -581,7 +583,7 @@ export function MerchantWorkspace(props: MerchantWorkspaceProps) {
       </div>
       <div className="mw-grid mw-overview-grid">
         <section className="mw-card"><div className="mw-card-head"><div><h2>{t.recentActivity}</h2><p>{t.noActivityHint}</p></div><button className="mw-link-button" onClick={()=>onNavigate('/merchant/invoices')}>{t.viewAll}</button></div>
-          {recentRows.length ? <div className="mw-ledger">{recentRows.map((r,i)=>{const row=r as RecordLike;const kind=str(row.__kind);const title=kind==='qr'?t.QR:kind==='reward'?t.cashback:kind==='topup'?t.topups:kind==='withdrawal'?t.withdrawals:t.invoice;const customerId=str(first(row,'cid','customerId'));const customer=customerById.get(customerId);const detail=kind==='invoice'?str(first(row,'invoiceNumber'),str(customer?.name,customerId||t.customer)):str(first(row,'reference','payerReference','transferReference','method','customerName'),kind==='reward'||kind==='qr'?str(customer?.name,t.customer):t.reference);return <div className="mw-row" key={`${kind}-${str(row.id,String(i))}`}><div className="mw-row-main"><i className="mw-row-icon">{kind==='qr'?<CircleDollarSign size={17}/>:kind==='reward'?<Gift size={17}/>:kind==='topup'?<ArrowDownToLine size={17}/>:kind==='withdrawal'?<ArrowUpRight size={17}/>:<ReceiptText size={17}/>}</i><div className="mw-row-copy"><strong>{title} · {detail}</strong><small>{dateOf(row)}</small></div></div><div className="mw-row-value">{money(num(first(row,'amount','cashback')))}<small>{statusPill(statusOf(row))}</small></div></div>})}</div> : <Empty title={t.noActivity} hint={t.noActivityHint}/>}
+          {recentRows.length ? <div className="mw-ledger">{recentRows.map((r,i)=>{const row=r as RecordLike;const kind=str(row.__kind);const title=kind==='qr'?t.QR:kind==='reward'?t.cashback:kind==='topup'?t.topups:kind==='withdrawal'?t.withdrawals:t.invoice;const customerId=str(first(row,'cid','customerId'));const customer=customerById.get(customerId);const detail=kind==='invoice'?str(first(row,'invoiceNumber'),str(customer?.name,customerId||t.customer)):str(first(row,'reference','transferReference','method','customerName'),kind==='reward'||kind==='qr'?str(customer?.name,t.customer):t.reference);return <div className="mw-row" key={`${kind}-${str(row.id,String(i))}`}><div className="mw-row-main"><i className="mw-row-icon">{kind==='qr'?<CircleDollarSign size={17}/>:kind==='reward'?<Gift size={17}/>:kind==='topup'?<ArrowDownToLine size={17}/>:kind==='withdrawal'?<ArrowUpRight size={17}/>:<ReceiptText size={17}/>}</i><div className="mw-row-copy"><strong>{title} · {detail}</strong><small>{dateOf(row)}</small></div></div><div className="mw-row-value">{money(num(first(row,'amount','cashback')))}<small>{statusPill(statusOf(row))}</small></div></div>})}</div> : <Empty title={t.noActivity} hint={t.noActivityHint}/>}
         </section>
         <div className="mw-grid">
           <div className="mw-balance-card"><small>{t.wallet}</small><div className="mw-balance-split"><div><span>{t.qrBalance}</span><b>{money(payoutBalance)}</b></div><div><span>{t.funded}</span><b>{money(fundedBalance)}</b></div></div></div>
@@ -680,8 +682,6 @@ export function MerchantWorkspace(props: MerchantWorkspaceProps) {
       {heading(t.topups,t.topupsHint)}
       {merchantCountry === 'Algeria' && <><NavioTopup lang={lang} balance={fundedBalance} minimum={topupMinimum}
         maximum={topupMaximum} orders={topups} onRefresh={invalidating}/><div style={{height:14}}/></>}
-      {merchantCountry === 'Libya' && <><PayMasterTopup lang={lang} balance={fundedBalance} minimum={topupMinimum}
-        maximum={topupMaximum} orders={topups} onRefresh={invalidating}/><div style={{height:14}}/></>}
       <section className="mw-card"><div className="mw-card-head"><div><h2>{t.requestTopup}</h2><p>{t.topupBalanceHint}</p></div><ArrowDownToLine size={18}/></div>
         {(
           !methods.length ? <div className="mw-banner">{t.noMethods}</div> : <form className="mw-form-grid" onSubmit={requestTopup}>
@@ -690,10 +690,11 @@ export function MerchantWorkspace(props: MerchantWorkspaceProps) {
             {selectedMethod && <div className="mw-payment-instructions span-2">
               <div><span>{t.beneficiary}</span><strong>{str(selectedMethod.beneficiary,t.unknown)}</strong></div>
               <div><span>{t.account}</span><strong>{str(selectedMethod.account,t.unknown)}{selectedMethod.phone ? ` · ${str(selectedMethod.phone)}` : ''}</strong></div>
-              <p><b>{t.instructions}</b> {str(selectedMethod.instructions,t.unknown)}</p>
+              <p><b>{t.instructions}</b> {merchantCountry === 'Libya' ? t.libyaPaymentInstruction : str(selectedMethod.instructions,t.unknown)}</p>
             </div>}
-            <Field label={t.payerReference}><input className="mw-input" value={form.payerReference ?? ''} onChange={e=>setForm({...form,payerReference:e.target.value})}/></Field>
-            <Field label={t.proof}><input type="file" accept="image/jpeg,image/png,image/webp" className="mw-file" onChange={e=>setProof(e.target.files?.[0] ?? null)} required/><small>{proof?.name}</small></Field>
+            <div className="mw-topup-proof-box span-2">
+              <Field label={t.proof}><input type="file" accept="image/jpeg,image/png,image/webp" className="mw-file" onChange={e=>setProof(e.target.files?.[0] ?? null)} required/><small>{proof?.name ?? t.proofHint}</small></Field>
+            </div>
             <button className="mw-btn mw-btn-primary" disabled={busy || !methods.length}>{t.submit}</button>
           </form>
         )}
