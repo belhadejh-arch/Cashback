@@ -59,6 +59,7 @@ async function upsertMany(
   columns: string[],
   conflictColumns: string[],
   rows: unknown[][],
+  doNothingOnConflict = false,
 ): Promise<void> {
   if (!rows.length) return;
   const chunkSize = Math.max(1, Math.floor(60000 / columns.length));
@@ -80,7 +81,7 @@ async function upsertMany(
       `INSERT INTO ${table} (${columns.join(", ")})
        VALUES ${tuples.join(", ")}
        ON CONFLICT (${conflictColumns.join(", ")})
-       ${updates ? `DO UPDATE SET ${updates}` : "DO NOTHING"}`,
+       ${doNothingOnConflict || !updates ? "DO NOTHING" : `DO UPDATE SET ${updates}`}`,
       values,
     );
   }
@@ -98,6 +99,37 @@ export async function syncCashbackInvoiceRecords(
   const now = new Date();
   const merchantById = new Map(merchants.map((merchant) => [String(merchant.id), merchant]));
   const customerIds = new Set(customers.map((customer) => String(customer.id)));
+  const requiredCustomerIds = new Set([
+    ...claims.map((claim) => String(claim.cid ?? "")),
+    ...attempts.map((attempt) => String(attempt.cid ?? attempt.customerId ?? "")),
+  ]);
+  const requiredMerchantIds = new Set([
+    ...claims.map((claim) => String(claim.mid ?? "")),
+    ...attempts.map((attempt) => String(attempt.mid ?? attempt.merchantId ?? "")),
+  ]);
+  await upsertMany(client, "customers",
+    ["id", "name", "email", "phone", "status", "record"],
+    ["id"],
+    customers
+      .filter((customer) => requiredCustomerIds.has(String(customer.id)))
+      .map((customer) => [
+        customer.id, text(customer.name) ?? String(customer.id),
+        text(customer.email), text(customer.phone), text(customer.status) ?? "active", customer,
+      ]),
+    true,
+  );
+  await upsertMany(client, "merchants",
+    ["id", "name", "status", "country", "city", "phone", "record"],
+    ["id"],
+    merchants
+      .filter((merchant) => requiredMerchantIds.has(String(merchant.id)))
+      .map((merchant) => [
+        merchant.id, text(merchant.name) ?? String(merchant.id),
+        text(merchant.status) ?? "pending", text(merchant.country),
+        text(merchant.city ?? merchant.wilaya), text(merchant.phone), merchant,
+      ]),
+    true,
+  );
   const photoDocs = await client.query(
     "SELECT path, body FROM cashback_documents WHERE path LIKE 'photos/%'",
   );
@@ -143,7 +175,7 @@ export async function syncCashbackInvoiceRecords(
   );
 
   await upsertMany(client, "invoice_duplicate_attempts",
-    ["id", "original_invoice_id", "customer_id", "merchant_id", "invoice_number", "normalized_invoice_number", "invoice_date", "amount", "currency", "image_path", "image_hash", "reason", "received_at", "record"],
+    ["id", "original_invoice_id", "customer_id", "merchant_id", "invoice_number", "normalized_invoice_number", "invoice_date", "amount", "currency", "image_path", "image_hash", "status", "reason", "received_at", "record"],
     ["id"],
     attempts
       .filter((attempt) =>
@@ -161,7 +193,8 @@ export async function syncCashbackInvoiceRecords(
           text(attempt.date), amount(attempt.amount),
           merchantById.get(merchantId)?.country === "Libya" ? "LYD" : "DZD",
           text(attempt.photoObjectPath) ?? photoPaths.get(String(attempt.photoId)) ?? null,
-          text(attempt.imageHash), text(attempt.reason) ?? "DUPLICATE_RECEIPT",
+          text(attempt.imageHash), text(attempt.status) ?? "rejected",
+          text(attempt.reason) ?? "DUPLICATE_RECEIPT",
           timestamp(attempt.created) ?? now, attempt,
         ];
       }),

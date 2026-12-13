@@ -957,7 +957,9 @@ router.post("/cashback/receipts", async (req, res) => {
     const mediaId = `receipt_${claimId}`;
     const invoiceNumber = fieldString(input.invoiceNumber ?? "");
     const normalizedInvoiceNumber = normalizeInvoiceNumber(invoiceNumber);
-    const receipt = await mutateState((state) => {
+    const receipt = await mutateState<
+      { duplicate: true } | { duplicate: false; claim: Record<string, any> }
+    >((state) => {
       const customer = (state.customers ?? []).find(
         (entry: any) => entry.id === profile.eid,
       );

@@ -18,6 +18,7 @@ export const cashbackInvoiceDuplicateAttempts = pgTable("invoice_duplicate_attem
   currency: text("currency").notNull(),
   imagePath: text("image_path"),
   imageHash: text("image_hash"),
+  status: text("status").notNull().default("rejected"),
   reason: text("reason").notNull(),
   receivedAt: timestamp("received_at", { withTimezone: true }).notNull().defaultNow(),
   record: jsonb("record").$type<Record<string, unknown>>().notNull().default({}),

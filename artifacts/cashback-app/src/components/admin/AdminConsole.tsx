@@ -73,13 +73,14 @@ export function AdminConsole(props:Props) {
   const combinedRateLabel=lang==='ar'?'إجمالي التزام التاجر الافتراضي':lang==='fr'?'Taux total par défaut du commerce':'Default total merchant obligation rate';
   const updateCustomer=useUpdateCashbackCustomerStatus(),updateMerchant=useUpdateCashbackMerchantStatus(),rotateQr=useRotateCashbackMerchantQr(),updateSettings=useUpdateCashbackSystemSettings(),updateCategory=useUpdateCashbackMerchantCategory();
   const [tab,setTab]=useState('overview'),[period,setPeriod]=useState('month'),[group,setGroup]=useState('country'),[query,setQuery]=useState(''),[claimStatus,setClaimStatus]=useState('all'),[merchantFilter,setMerchantFilter]=useState('all'),[customerFilter,setCustomerFilter]=useState('all');
+  const [invoiceMerchantFilter,setInvoiceMerchantFilter]=useState('all'),[invoiceCustomerFilter,setInvoiceCustomerFilter]=useState('all'),[invoiceCountryFilter,setInvoiceCountryFilter]=useState('all'),[invoiceDateFrom,setInvoiceDateFrom]=useState(''),[invoiceDateTo,setInvoiceDateTo]=useState('');
   const [flash,setFlash]=useState(''),[busy,setBusy]=useState(''),[selectedCountry,setSelectedCountry]=useState('all');
   const [invoiceAmounts,setInvoiceAmounts]=useState<Record<string,string>>({});
   const [invoiceReasons,setInvoiceReasons]=useState<Record<string,string>>({});
   const notificationResponse=notificationsQuery.data as {notifications?:Row[]}|undefined;
   const notificationRows=notificationResponse?.notifications ?? rows(state.notes).filter(note=>note.to==='admin');
   const unreadAdminNotifications=notificationRows.filter(note=>!note.read).length;
-  const customers=rows(state.customers),ledger=rows(state.merchantCommissionLedger),payments=rows(state.cbpays);
+  const customers=rows(state.customers),ledger=rows(state.merchantCommissionLedger),payments=rows(state.cbpays),invoiceDuplicateAttempts=rows(state.invoiceDuplicateAttempts);
   const topups=rows(state.merchantTopups),withdrawals=rows(state.merchantWithdrawals);
   const statusText=(status:string)=>status==='pending'?tx.pending:status==='approved'?tx.approved:status==='rejected'?tx.rejected:status==='active'?tx.active:status==='suspended'?tx.suspended:status==='cancelled'?t('cancelled'):status==='paid'?(lang==='ar'?'تم التحويل':lang==='fr'?'Payé':'Paid'):status==='transferring'?(lang==='ar'?'جارٍ التحويل':lang==='fr'?'En cours de virement':'Transferring'):status;
   const settings=state.settings&&typeof state.settings==='object'?state.settings as Row:{};
@@ -87,10 +88,27 @@ export function AdminConsole(props:Props) {
   const money=(v:number,c:string)=>new Intl.NumberFormat(lang==='ar'?(c==='LYD'?'ar-LY':'ar-DZ'):lang==='fr'?'fr-FR':'en',{style:'currency',currency:c,maximumFractionDigits:2}).format(v);
   const merchantById=(id:string)=>merchants.find(m=>str(m.id)===id);
   const customerById=(id:string)=>customers.find(c=>str(c.id)===id);
+  const invoicePassesFilters=(row:Row,merchantId:string,customerId:string)=>{
+    const merchant=merchantById(merchantId),receivedAt=dateMs(row.created??row.receivedAt??row.date);
+    const from=invoiceDateFrom?new Date(`${invoiceDateFrom}T00:00:00`).getTime():null;
+    const to=invoiceDateTo?new Date(`${invoiceDateTo}T23:59:59.999`).getTime():null;
+    return (invoiceMerchantFilter==='all'||merchantId===invoiceMerchantFilter)&&
+      (invoiceCustomerFilter==='all'||customerId===invoiceCustomerFilter)&&
+      (invoiceCountryFilter==='all'||countryCurrency(merchant?.country)===invoiceCountryFilter)&&
+      (from===null||receivedAt>=from)&&(to===null||receivedAt<=to);
+  };
   const visibleClaims=useMemo(()=>claims.filter(c=>{
     const merchant=merchantById(str(c.mid)),customer=customerById(str(c.cid));
-    return (claimStatus==='all'||statusOf(c)===claimStatus)&&`${str(c.invoiceNumber)} ${str(c.id)} ${str(merchant?.name)} ${str(merchant?.phone)} ${str(customer?.name)} ${str(customer?.phone)} ${str(customer?.email)}`.toLowerCase().includes(query.toLowerCase());
-  }),[claims,claimStatus,query,merchants,customers]);
+    const matchesSearch=`${str(c.invoiceNumber)} ${str(c.normalizedInvoiceNumber)} ${str(c.id)} ${str(merchant?.name)} ${str(merchant?.phone)} ${str(customer?.name)} ${str(customer?.phone)} ${str(customer?.email)}`.toLowerCase().includes(query.toLowerCase());
+    return (claimStatus==='all'||statusOf(c)===claimStatus)&&matchesSearch&&invoicePassesFilters(c,str(c.mid),str(c.cid));
+  }),[claims,claimStatus,query,merchants,customers,invoiceMerchantFilter,invoiceCustomerFilter,invoiceCountryFilter,invoiceDateFrom,invoiceDateTo]);
+  const visibleDuplicateAttempts=useMemo(()=>invoiceDuplicateAttempts.filter(attempt=>{
+    const merchantId=str(attempt.mid??attempt.merchantId),customerId=str(attempt.cid??attempt.customerId);
+    const merchant=merchantById(merchantId),customer=customerById(customerId);
+    const original=claims.find(claim=>str(claim.id)===str(attempt.originalInvoiceId));
+    const matchesSearch=`${str(attempt.invoiceNumber)} ${str(attempt.normalizedInvoiceNumber)} ${str(attempt.id)} ${str(attempt.reason)} ${str(attempt.originalInvoiceId)} ${str(original?.invoiceNumber)} ${str(merchant?.name)} ${str(customer?.name)} ${str(customer?.phone)}`.toLowerCase().includes(query.toLowerCase());
+    return (claimStatus==='all'||claimStatus==='duplicate')&&matchesSearch&&invoicePassesFilters(attempt,merchantId,customerId);
+  }),[invoiceDuplicateAttempts,claims,claimStatus,query,merchants,customers,invoiceMerchantFilter,invoiceCustomerFilter,invoiceCountryFilter,invoiceDateFrom,invoiceDateTo]);
   const visibleMerchants=merchants.filter(m=>(merchantFilter==='all'||statusOf(m)===merchantFilter)&&`${str(m.name)} ${str(m.city)} ${str(m.country)}`.toLowerCase().includes(query.toLowerCase()));
   const visibleCustomers=customers.filter(c=>(customerFilter==='all'||statusOf(c)===customerFilter)&&`${str(c.name)} ${str(c.phone)} ${str(c.email)}`.toLowerCase().includes(query.toLowerCase()));
   const periodStart=()=>{const now=new Date();if(period==='day')return new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime();if(period==='week'){const day=(now.getDay()+6)%7;return new Date(now.getFullYear(),now.getMonth(),now.getDate()-day).getTime()}if(period==='year')return new Date(now.getFullYear(),0,1).getTime();return new Date(now.getFullYear(),now.getMonth(),1).getTime();};
@@ -213,7 +231,22 @@ export function AdminConsole(props:Props) {
     </article>
   }):empty(tx.noCustomers)}</div>;
   const viewInvoices=()=> <div className="ac-stack">
-    <div className="ac-toolbar"><div className="ac-search"><Search size={16}/><input className="ac-input" placeholder={tx.search} value={query} onChange={e=>setQuery(e.target.value)} data-testid="input-invoice-search"/></div><label className="ac-filter"><Filter size={15}/><select className="ac-input" value={claimStatus} onChange={e=>setClaimStatus(e.target.value)} data-testid="select-invoice-status"><option value="all">{tx.view}</option>{['pending','approved','rejected','cancelled'].map(s=><option value={s} key={s}>{statusText(s)}</option>)}</select></label></div>
+    <div className="ac-stat-grid">
+      {summaryCard(lang==='ar'?'إجمالي الفواتير المستلمة':lang==='fr'?'Factures reçues':'Invoices received',String(claims.length+invoiceDuplicateAttempts.length),<FileCheck2/>)}
+      {summaryCard(lang==='ar'?'الفواتير المقبولة':lang==='fr'?'Factures approuvées':'Approved invoices',String(claims.filter(c=>statusOf(c)==='approved').length),<Check/>,'gold')}
+      {summaryCard(lang==='ar'?'الفواتير المعلقة':lang==='fr'?'Factures en attente':'Pending invoices',String(claims.filter(c=>statusOf(c)==='pending').length),<Clock3/>)}
+      {summaryCard(lang==='ar'?'الفواتير المرفوضة':lang==='fr'?'Factures refusées':'Rejected invoices',String(claims.filter(c=>statusOf(c)==='rejected').length+invoiceDuplicateAttempts.length),<X/>)}
+      {summaryCard(lang==='ar'?'محاولات التكرار':lang==='fr'?'Tentatives de doublon':'Duplicate attempts',String(invoiceDuplicateAttempts.length),<ShieldCheck/>)}
+    </div>
+    <div className="ac-toolbar">
+      <div className="ac-search"><Search size={16}/><input className="ac-input" placeholder={tx.search} value={query} onChange={e=>setQuery(e.target.value)} data-testid="input-invoice-search"/></div>
+      <label>{tx.shop}<select className="ac-input" value={invoiceMerchantFilter} onChange={e=>setInvoiceMerchantFilter(e.target.value)} data-testid="select-invoice-merchant"><option value="all">{tx.view}</option>{merchants.map(m=><option value={str(m.id)} key={str(m.id)}>{str(m.name)}</option>)}</select></label>
+      <label>{tx.customer}<select className="ac-input" value={invoiceCustomerFilter} onChange={e=>setInvoiceCustomerFilter(e.target.value)} data-testid="select-invoice-customer"><option value="all">{tx.view}</option>{customers.map(c=><option value={str(c.id)} key={str(c.id)}>{str(c.name)}</option>)}</select></label>
+      <label>{tx.country}<select className="ac-input" value={invoiceCountryFilter} onChange={e=>setInvoiceCountryFilter(e.target.value)} data-testid="select-invoice-country"><option value="all">{tx.allCountries}</option><option value="DZD">DZD · {countryName('Algeria',lang)}</option><option value="LYD">LYD · {countryName('Libya',lang)}</option></select></label>
+      <label>{tx.invoiceStatus}<select className="ac-input" value={claimStatus} onChange={e=>setClaimStatus(e.target.value)} data-testid="select-invoice-status"><option value="all">{tx.view}</option>{['pending','approved','rejected','cancelled'].map(s=><option value={s} key={s}>{statusText(s)}</option>)}<option value="duplicate">{lang==='ar'?'مكررة':lang==='fr'?'Doublons':'Duplicates'}</option></select></label>
+      <label>{lang==='ar'?'من تاريخ الاستلام':lang==='fr'?'Reçue depuis le':'Received from'}<input className="ac-input" type="date" value={invoiceDateFrom} onChange={e=>setInvoiceDateFrom(e.target.value)} data-testid="input-invoice-date-from"/></label>
+      <label>{lang==='ar'?'إلى تاريخ الاستلام':lang==='fr'?'Reçue jusqu’au':'Received through'}<input className="ac-input" type="date" value={invoiceDateTo} onChange={e=>setInvoiceDateTo(e.target.value)} data-testid="input-invoice-date-to"/></label>
+    </div>
      {visibleClaims.length?visibleClaims.map(c=>{
        const id=str(c.id),merchant=merchantById(str(c.mid)),customer=customerById(str(c.cid));
        const currency=currencyOfMerchant(merchant||{});
@@ -248,7 +281,21 @@ export function AdminConsole(props:Props) {
            </div>
          </>}
        </article>;
-     }):empty(tx.noInvoices)}
+     }):visibleDuplicateAttempts.length?null:empty(tx.noInvoices)}
+    {visibleDuplicateAttempts.map(attempt=>{
+      const id=str(attempt.id),merchant=merchantById(str(attempt.mid??attempt.merchantId)),customer=customerById(str(attempt.cid??attempt.customerId)),original=claims.find(claim=>str(claim.id)===str(attempt.originalInvoiceId));
+      const reason=str(attempt.reason);
+      return <article className="ac-panel ac-invoice ac-invoice-duplicate" key={id} data-testid={`invoice-duplicate-attempt-${id}`}>
+        <header><div><h3>{str(merchant?.name,'—')} · {lang==='ar'?'محاولة مكررة':lang==='fr'?'Tentative en doublon':'Duplicate attempt'}</h3><p>{str(attempt.invoiceNumber,str(attempt.date,'—'))} · {tx.customer}: {str(customer?.name,str(attempt.cid??attempt.customerId))}</p></div><span className="ac-status is-rejected">{statusText('rejected')}</span></header>
+        <div className="ac-invoice-meta">
+          <span>{tx.amount}: {money(num(attempt.amount),currencyOfMerchant(merchant||{}))}</span>
+          <span>{tx.receiptDate}: {str(attempt.created,str(attempt.date,'—'))}</span>
+          <span>{lang==='ar'?'سبب الرفض':lang==='fr'?'Motif':'Reason'}: {reason==='DUPLICATE_INVOICE_NUMBER'?(lang==='ar'?'رقم الفاتورة مسجل لدى هذا التاجر':lang==='fr'?'Numéro déjà utilisé chez ce commerçant':'Number already used at this merchant'):reason==='DUPLICATE_IMAGE'?(lang==='ar'?'صورة الفاتورة مستخدمة مسبقاً':lang==='fr'?'Image déjà utilisée':'Image already used'):(lang==='ar'?'ملف الرفع مستخدم مسبقاً':lang==='fr'?'Téléversement déjà utilisé':'Upload already used')}</span>
+          {original&&<span>{lang==='ar'?'الفاتورة الأصلية':'Original invoice'}: {str(original.invoiceNumber,str(original.id))}</span>}
+        </div>
+        {attempt.photoId&&<InvoiceImage id={str(attempt.photoId)} label={tx.original}/>}
+      </article>;
+    })}
   </div>;
   const viewOperations=()=> <div className="ac-stack">
     <section className="ac-panel">{sectionTitle(tx.operations,tx.separate)}<div className="ac-currency-grid">{(['DZD','LYD'] as const).map(c=>{const x=countryTotals(c);return <div className="ac-fund-card" key={c}><h3>{c} · {c==='DZD'?(lang==='ar'?'الجزائر':lang==='fr'?'Algérie':'Algeria'):(lang==='ar'?'ليبيا':lang==='fr'?'Libye':'Libya')}</h3><p><span>{tx.funded}</span><b>{money(x.topups,c)} · {labels.topupsTotal}: {money(x.topupsTotal,c)}</b></p><p><span>{tx.qr}</span><b>{money(x.qrTotal,c)} · {labels.merchantPayoutBalance}: {money(x.qr,c)}</b></p><p><span>{tx.withdrawal}</span><b>{money(x.withdrawalAvailable,c)}</b></p><p><span>{labels.withdrawalReserved}</span><b>{money(x.reserved,c)}</b></p><p><span>{labels.withdrawalsPaid}</span><b>{money(x.paidWithdrawals,c)}</b></p><p><span>{labels.commissionDue}</span><b>{money(x.outstanding,c)}</b></p><p><span>{labels.commissionCollected}</span><b>{money(x.commissionSettled,c)}</b></p></div>})}</div></section>
