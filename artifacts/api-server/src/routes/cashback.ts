@@ -66,6 +66,10 @@ import { receiveNetlifyBlobUpload } from "../lib/netlifyBlobStorage";
 import { calculateCommissionAmounts } from "../lib/commission-ledger";
 import { addCashbackNotification } from "../lib/cashback-notifications";
 import { databaseFailure } from "../lib/database-failure";
+import {
+  findInvoiceDuplicate,
+  normalizeInvoiceNumber,
+} from "../lib/invoice-deduplication";
 
 const router: IRouter = Router();
 const MAX_IMAGE_LENGTH = 650_000;
@@ -891,7 +895,6 @@ router.post("/cashback/receipts/upload-url", async (req, res) => {
 
 router.post("/cashback/receipts", async (req, res) => {
   const profile = (req as unknown as AuthenticatedRequest).cashbackProfile;
-  let suspiciousReceipt: { merchantId: string; merchantName: string; reason: string } | null = null;
   try {
     unauthorizedRole(profile, "customer");
     const parsed = SubmitCashbackReceiptBody.safeParse(req.body);
@@ -953,6 +956,7 @@ router.post("/cashback/receipts", async (req, res) => {
     const claimId = `rcpt_${randomUUID().replaceAll("-", "").slice(0, 18)}`;
     const mediaId = `receipt_${claimId}`;
     const invoiceNumber = fieldString(input.invoiceNumber ?? "");
+    const normalizedInvoiceNumber = normalizeInvoiceNumber(invoiceNumber);
     const receipt = await mutateState((state) => {
       const customer = (state.customers ?? []).find(
         (entry: any) => entry.id === profile.eid,
@@ -975,29 +979,60 @@ router.post("/cashback/receipts", async (req, res) => {
         throw new CashbackError(400, "RECEIPT_TOO_OLD");
       }
       state.claims ??= [];
-      if (
-        uploadedPhoto &&
-        state.claims.some((claim: any) => claim.uploadId === uploadedPhoto?.uploadId)
-      ) {
-        suspiciousReceipt = { merchantId: merchant.id, merchantName: merchant.name, reason: "RECEIPT_UPLOAD_ALREADY_USED" };
-        throw new CashbackError(409, "RECEIPT_UPLOAD_ALREADY_USED");
-      }
-      const sameInvoice = invoiceNumber &&
-        state.claims.some((claim: any) =>
-          claim.mid === merchant.id &&
-          String(claim.invoiceNumber ?? claim.no ?? "").trim().toLowerCase() === invoiceNumber.toLowerCase(),
-        );
-      if (sameInvoice) {
-        suspiciousReceipt = { merchantId: merchant.id, merchantName: merchant.name, reason: "DUPLICATE_INVOICE_NUMBER" };
-        throw new CashbackError(409, "DUPLICATE_RECEIPT");
-      }
-      const sameImage = state.claims.some((claim: any) =>
-        claim.imageHash === image.hash ||
-        claim.ph === legacyPhotoHash(image.data),
-      );
-      if (sameImage) {
-        suspiciousReceipt = { merchantId: merchant.id, merchantName: merchant.name, reason: "DUPLICATE_IMAGE" };
-        throw new CashbackError(409, "DUPLICATE_RECEIPT");
+      state.invoiceDuplicateAttempts ??= [];
+      const duplicate = findInvoiceDuplicate(state.claims, {
+        merchantId: merchant.id,
+        invoiceNumber,
+        normalizedInvoiceNumber,
+        imageHash: image.hash,
+        legacyImageHash: legacyPhotoHash(image.data),
+        uploadId: uploadedPhoto.uploadId,
+      });
+      if (duplicate) {
+        const attemptId = `dup_${randomUUID().replaceAll("-", "").slice(0, 18)}`;
+        const attemptPhotoId = `duplicate_${attemptId}`;
+        const attempt = {
+          id: attemptId,
+          originalInvoiceId: duplicate.originalInvoiceId,
+          mid: merchant.id,
+          cid: customer.id,
+          invoiceNumber: invoiceNumber || null,
+          normalizedInvoiceNumber,
+          date: dateOnly,
+          amount,
+          photoId: attemptPhotoId,
+          imageHash: image.hash,
+          uploadId: uploadedPhoto.uploadId,
+          reason: duplicate.reason,
+          status: "rejected",
+          created: Date.now(),
+          submittedByUid: profile.uid,
+          submitIp: String(req.ip ?? ""),
+        };
+        state.invoiceDuplicateAttempts.unshift(attempt);
+        addCashbackNotification(state, "admin", "admin.security.suspicious_receipt", {
+          customerId: customer.id,
+          merchant: merchant.name,
+          merchantId: merchant.id,
+          reason: duplicate.reason,
+          receiptId: attempt.id,
+          originalInvoiceId: duplicate.originalInvoiceId,
+          dedupeKey: `duplicate-invoice-attempt:${attempt.id}`,
+          ip: String(req.ip ?? ""),
+        });
+        return {
+          result: { duplicate: true as const },
+          extraWrites: [
+            documentWrite("photos", attemptPhotoId, {
+              objectPath: uploadedPhoto.objectPath,
+              size: uploadedPhoto.size,
+              contentType: image.type,
+              ownerUid: profile.uid,
+              kind: "receipt-duplicate-attempt",
+            }, false),
+          ],
+          syncInvoiceRecords: true,
+        };
       }
       const possibleDuplicate = !invoiceNumber && state.claims.some(
         (claim: any) =>
@@ -1013,6 +1048,7 @@ router.post("/cashback/receipts", async (req, res) => {
         cid: customer.id,
         invoiceNumber: invoiceNumber || null,
         no: invoiceNumber || null,
+        normalizedInvoiceNumber,
         date: dateOnly,
         amount,
         photoId: mediaId,
@@ -1052,7 +1088,7 @@ router.post("/cashback/receipts", async (req, res) => {
         receiptId: claimId,
       });
       return {
-        result: value,
+        result: { duplicate: false as const, claim: value },
         extraWrites: [
           documentWrite("photos", mediaId, {
             ...(uploadedPhoto
@@ -1066,32 +1102,13 @@ router.post("/cashback/receipts", async (req, res) => {
             kind: "receipt",
           }, false),
         ],
+        syncInvoiceRecords: true,
       };
     });
-    res.status(201).json(receipt);
+    if (receipt.duplicate) throw new CashbackError(409, "DUPLICATE_RECEIPT");
+    res.status(201).json(receipt.claim);
   } catch (error) {
     logReceiptFailure(req, "receipt-submit", error);
-    if (
-      suspiciousReceipt &&
-      error instanceof CashbackError &&
-      ["DUPLICATE_RECEIPT", "RECEIPT_UPLOAD_ALREADY_USED"].includes(error.code)
-    ) {
-      try {
-        await mutateState((state) => {
-          addCashbackNotification(state, "admin", "admin.security.suspicious_receipt", {
-            customerId: profile.eid,
-            merchant: suspiciousReceipt?.merchantName ?? "unknown",
-            merchantId: suspiciousReceipt?.merchantId,
-            reason: suspiciousReceipt?.reason ?? error.code,
-            dedupeKey: `receipt-attempt:${profile.eid}:${suspiciousReceipt?.merchantId ?? "unknown"}:${error.code}`,
-            ip: String(req.ip ?? ""),
-          });
-          return { result: { ok: true } };
-        });
-      } catch {
-        // Do not replace the original receipt error if alert persistence fails.
-      }
-    }
     respondError(res, error);
   }
 });
@@ -1294,7 +1311,10 @@ router.patch("/cashback/receipts/:id/decision", async (req, res) => {
           receiptId: claim.id,
         });
       }
-      return { result: { id, status: claim.status, cashback: claim.cashback ?? 0 } };
+      return {
+        result: { id, status: claim.status, cashback: claim.cashback ?? 0 },
+        syncInvoiceRecords: true,
+      };
     });
     res.json({ ok: true });
   } catch (error) {
@@ -1324,7 +1344,7 @@ router.delete("/cashback/receipts/:id", async (req, res) => {
         receiptId,
       });
       addCashbackNotification(state, profile.eid, "customer.receipt.cancelled", { receiptId });
-      return { result: { ok: true } };
+      return { result: { ok: true }, syncInvoiceRecords: true };
     });
     res.json({ ok: true });
   } catch (error) {

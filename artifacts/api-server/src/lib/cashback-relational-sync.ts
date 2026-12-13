@@ -1,3 +1,5 @@
+import { normalizeInvoiceNumber } from "./invoice-deduplication";
+
 type Row = Record<string, any>;
 
 const asArray = (value: unknown): Row[] =>
@@ -82,6 +84,88 @@ async function upsertMany(
       values,
     );
   }
+}
+
+export async function syncCashbackInvoiceRecords(
+  client: any,
+  state: Row,
+  reviewerProfiles: Map<string, Row> = new Map(),
+): Promise<void> {
+  const customers = asArray(state.customers);
+  const merchants = asArray(state.merchants);
+  const claims = asArray(state.claims);
+  const attempts = asArray(state.invoiceDuplicateAttempts);
+  const now = new Date();
+  const merchantById = new Map(merchants.map((merchant) => [String(merchant.id), merchant]));
+  const customerIds = new Set(customers.map((customer) => String(customer.id)));
+  const photoDocs = await client.query(
+    "SELECT path, body FROM cashback_documents WHERE path LIKE 'photos/%'",
+  );
+  const photoPaths = new Map<string, string>();
+  for (const photo of photoDocs.rows) {
+    const id = String(photo.path).slice("photos/".length);
+    const objectPath = text(documentFields(photo.body).objectPath);
+    if (id && objectPath) photoPaths.set(id, objectPath);
+  }
+
+  await upsertMany(client, "invoices",
+    ["id", "customer_id", "merchant_id", "invoice_number", "normalized_invoice_number", "invoice_date", "amount", "currency", "status", "cashback_amount", "image_path", "image_hash", "submitter_ip", "reviewed_at", "rejection_reason", "record", "created_at", "updated_at"],
+    ["id"],
+    claims
+      .filter((claim) => customerIds.has(String(claim.cid)) && merchantById.has(String(claim.mid)))
+      .map((claim) => {
+        const merchant = merchantById.get(String(claim.mid))!;
+        const invoiceNumber = text(claim.invoiceNumber ?? claim.no);
+        return [
+          claim.id, claim.cid, claim.mid, invoiceNumber,
+          text(claim.normalizedInvoiceNumber) ?? normalizeInvoiceNumber(invoiceNumber),
+          text(claim.date), amount(claim.amount), merchant.country === "Libya" ? "LYD" : "DZD",
+          text(claim.status) ?? "pending", amount(claim.cashback),
+          text(claim.photoObjectPath) ?? photoPaths.get(String(claim.photoId)) ?? null,
+          text(claim.imageHash), text(claim.submitIp),
+          timestamp(claim.reviewedAt), text(claim.reason ?? claim.rejectionReason), claim,
+          timestamp(claim.created) ?? now, now,
+        ];
+      }),
+  );
+
+  await upsertMany(client, "invoice_verifications",
+    ["id", "invoice_id", "reviewer_user_id", "status", "reason", "duplicate_details", "checked_at"],
+    ["id"],
+    claims.filter((claim) => claim.status !== "pending")
+      .map((claim) => [
+        `verification_${claim.id}`, claim.id,
+        text(claim.reviewedBy) && reviewerProfiles.has(String(claim.reviewedBy)) ? String(claim.reviewedBy) : null,
+        text(claim.status) ?? "pending", text(claim.reason ?? claim.rejectionReason),
+        { possibleDuplicate: Boolean(claim.possibleDuplicate), imageHash: claim.imageHash ?? null },
+        timestamp(claim.reviewedAt) ?? now,
+      ]),
+  );
+
+  await upsertMany(client, "invoice_duplicate_attempts",
+    ["id", "original_invoice_id", "customer_id", "merchant_id", "invoice_number", "normalized_invoice_number", "invoice_date", "amount", "currency", "image_path", "image_hash", "reason", "received_at", "record"],
+    ["id"],
+    attempts
+      .filter((attempt) =>
+        customerIds.has(String(attempt.cid ?? attempt.customerId)) &&
+        merchantById.has(String(attempt.mid ?? attempt.merchantId)) &&
+        text(attempt.originalInvoiceId),
+      )
+      .map((attempt) => {
+        const merchantId = String(attempt.mid ?? attempt.merchantId);
+        const invoiceNumber = text(attempt.invoiceNumber ?? attempt.no);
+        return [
+          attempt.id, attempt.originalInvoiceId,
+          attempt.cid ?? attempt.customerId, merchantId, invoiceNumber,
+          text(attempt.normalizedInvoiceNumber) ?? normalizeInvoiceNumber(invoiceNumber),
+          text(attempt.date), amount(attempt.amount),
+          merchantById.get(merchantId)?.country === "Libya" ? "LYD" : "DZD",
+          text(attempt.photoObjectPath) ?? photoPaths.get(String(attempt.photoId)) ?? null,
+          text(attempt.imageHash), text(attempt.reason) ?? "DUPLICATE_RECEIPT",
+          timestamp(attempt.created) ?? now, attempt,
+        ];
+      }),
+  );
 }
 
 export async function syncCashbackRelationalState(client: any, state: Row): Promise<void> {
@@ -217,46 +301,7 @@ export async function syncCashbackRelationalState(client: any, state: Row): Prom
   );
 
   const merchantById = new Map(merchants.map((merchant) => [String(merchant.id), merchant]));
-  const photoDocs = await client.query(
-    "SELECT path, body FROM cashback_documents WHERE path LIKE 'photos/%'",
-  );
-  const photoPaths = new Map<string, string>();
-  for (const photo of photoDocs.rows) {
-    const id = String(photo.path).slice("photos/".length);
-    const objectPath = text(documentFields(photo.body).objectPath);
-    if (id && objectPath) photoPaths.set(id, objectPath);
-  }
-  await upsertMany(client, "invoices",
-    ["id", "customer_id", "merchant_id", "invoice_number", "invoice_date", "amount", "currency", "status", "cashback_amount", "image_path", "image_hash", "submitter_ip", "reviewed_at", "rejection_reason", "record", "created_at", "updated_at"],
-    ["id"],
-    claims
-      .filter((claim) => customers.some((customer) => customer.id === claim.cid) && merchantById.has(String(claim.mid)))
-      .map((claim) => {
-        const merchant = merchantById.get(String(claim.mid))!;
-        return [
-          claim.id, claim.cid, claim.mid, text(claim.invoiceNumber ?? claim.no), text(claim.date),
-          amount(claim.amount), merchant.country === "Libya" ? "LYD" : "DZD",
-          text(claim.status) ?? "pending", amount(claim.cashback),
-          text(claim.photoObjectPath) ?? photoPaths.get(String(claim.photoId)) ?? null,
-          text(claim.imageHash), text(claim.submitIp),
-          timestamp(claim.reviewedAt), text(claim.reason ?? claim.rejectionReason), claim,
-          timestamp(claim.created) ?? now, now,
-        ];
-      }),
-  );
-
-  await upsertMany(client, "invoice_verifications",
-    ["id", "invoice_id", "reviewer_user_id", "status", "reason", "duplicate_details", "checked_at"],
-    ["id"],
-    claims.filter((claim) => claim.status !== "pending")
-      .map((claim) => [
-        `verification_${claim.id}`, claim.id,
-        text(claim.reviewedBy) && profiles.has(String(claim.reviewedBy)) ? String(claim.reviewedBy) : null,
-        text(claim.status) ?? "pending", text(claim.reason ?? claim.rejectionReason),
-        { possibleDuplicate: Boolean(claim.possibleDuplicate), imageHash: claim.imageHash ?? null },
-        timestamp(claim.reviewedAt) ?? now,
-      ]),
-  );
+  await syncCashbackInvoiceRecords(client, state, profiles);
 
   const ledgersFor = (customerId: string, merchantId: string) =>
     commissionLedger.filter((entry) => entry.customerId === customerId && entry.merchantId === merchantId);

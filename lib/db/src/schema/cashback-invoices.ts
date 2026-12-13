@@ -8,6 +8,7 @@ export const cashbackInvoices = pgTable("invoices", {
   customerId: text("customer_id").notNull().references(() => cashbackCustomers.id, { onDelete: "restrict" }),
   merchantId: text("merchant_id").notNull().references(() => cashbackMerchants.id, { onDelete: "restrict" }),
   invoiceNumber: text("invoice_number"),
+  normalizedInvoiceNumber: text("normalized_invoice_number"),
   invoiceDate: date("invoice_date"),
   amount: numeric("amount", { precision: 14, scale: 2 }).notNull(),
   currency: text("currency").notNull(),
@@ -25,6 +26,12 @@ export const cashbackInvoices = pgTable("invoices", {
   uniqueIndex("invoices_merchant_number_unique")
     .on(table.merchantId, table.invoiceNumber)
     .where(sql`${table.invoiceNumber} IS NOT NULL AND ${table.invoiceNumber} <> ''`),
+  uniqueIndex("invoices_merchant_normalized_number_unique")
+    .on(table.merchantId, table.normalizedInvoiceNumber)
+    .where(sql`${table.normalizedInvoiceNumber} IS NOT NULL AND ${table.normalizedInvoiceNumber} <> ''`),
+  uniqueIndex("invoices_image_hash_unique")
+    .on(table.imageHash)
+    .where(sql`${table.imageHash} IS NOT NULL AND ${table.imageHash} <> ''`),
   index("invoices_customer_created_idx").on(table.customerId, table.createdAt),
   index("invoices_merchant_created_idx").on(table.merchantId, table.createdAt),
 ]);

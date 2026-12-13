@@ -21,5 +21,6 @@ export * from "./cashback-documents";
 export * from "./cashback-users";
 export * from "./cashback-merchants";
 export * from "./cashback-invoices";
+export * from "./cashback-invoice-duplicate-attempts";
 export * from "./cashback-finance";
 export * from "./cashback-operations";

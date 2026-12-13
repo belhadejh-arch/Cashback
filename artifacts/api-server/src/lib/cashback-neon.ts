@@ -6,7 +6,10 @@ import {
 } from "node:crypto";
 import type { Request } from "express";
 import { pool } from "@workspace/db";
-import { syncCashbackRelationalState } from "./cashback-relational-sync";
+import {
+  syncCashbackInvoiceRecords,
+  syncCashbackRelationalState,
+} from "./cashback-relational-sync";
 export {
   getMerchantCommissionDue,
   settleMerchantCommissionObligations,
@@ -60,6 +63,7 @@ const emptyState = (): CashbackState => ({
   merchants: [],
   customers: [],
   claims: [],
+  invoiceDuplicateAttempts: [],
   merchantCommissionLedger: [],
   merchantCommissionSettlements: [],
   ratings: [],
@@ -83,7 +87,7 @@ function normalizeState(state: CashbackState): CashbackState {
   state.settings.paymentMethods ??= [];
   state.settings.maxTopupAmountDzd ??= null;
   state.settings.maxTopupAmountLyd ??= null;
-  for (const key of ["merchants", "customers", "claims", "merchantCommissionLedger", "merchantCommissionSettlements", "ratings", "txns", "cbpays", "paymentSessions", "notes", "audit", "merchantTopups", "merchantWithdrawals", "merchantStoreChangeRequests"]) {
+  for (const key of ["merchants", "customers", "claims", "invoiceDuplicateAttempts", "merchantCommissionLedger", "merchantCommissionSettlements", "ratings", "txns", "cbpays", "paymentSessions", "notes", "audit", "merchantTopups", "merchantWithdrawals", "merchantStoreChangeRequests"]) {
     if (!Array.isArray(state[key])) state[key] = [];
   }
   state.categories ??= ["restaurants", "cafes", "clothing", "electronics", "malls", "groceries", "perfume", "gifts", "shops"];
@@ -231,7 +235,10 @@ export function documentWrite(
   return write;
 }
 
-export async function commit(writes: any[]): Promise<boolean> {
+export async function commit(
+  writes: any[],
+  options: { syncInvoiceRecords?: boolean } = {},
+): Promise<boolean> {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
@@ -302,7 +309,7 @@ export async function commit(writes: any[]): Promise<boolean> {
     const relationalProjectionEnabled =
       process.env.NODE_ENV !== "production" ||
       process.env.CASHBACK_RELATIONAL_SYNC_ENABLED === "true";
-    if (relationalProjectionEnabled && (stateWriteEntry || authDocumentChanged)) {
+    if (options.syncInvoiceRecords || (relationalProjectionEnabled && (stateWriteEntry || authDocumentChanged))) {
       let state: CashbackState | null = null;
       if (stateWriteEntry) {
         const raw = stateWriteEntry.update.fields?.json?.stringValue;
@@ -328,7 +335,12 @@ export async function commit(writes: any[]): Promise<boolean> {
           state = emptyState();
         }
       }
-      await syncCashbackRelationalState(client, state);
+      if (options.syncInvoiceRecords) {
+        await syncCashbackInvoiceRecords(client, state);
+      }
+      if (relationalProjectionEnabled && !options.syncInvoiceRecords) {
+        await syncCashbackRelationalState(client, state);
+      }
     }
     await client.query("COMMIT");
     return true;
@@ -341,16 +353,20 @@ export async function commit(writes: any[]): Promise<boolean> {
 }
 
 export async function mutateCashbackState<T>(
-  mutate: (state: CashbackState) => { result: T; extraWrites?: any[] },
+  mutate: (state: CashbackState) => {
+    result: T;
+    extraWrites?: any[];
+    syncInvoiceRecords?: boolean;
+  },
 ): Promise<T> {
   for (let attempt = 0; attempt < 5; attempt += 1) {
     const current = await getState();
-    const { result, extraWrites = [] } = mutate(current.state);
+    const { result, extraWrites = [], syncInvoiceRecords = false } = mutate(current.state);
     if (
       await commit([
         stateWrite(current.state, current.updateTime, current.revision),
         ...extraWrites,
-      ])
+      ], { syncInvoiceRecords })
     ) {
       return result;
     }
