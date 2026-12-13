@@ -16,6 +16,7 @@ export const CashbackProfileRole = {
   customer: 'customer',
   merchant: 'merchant',
   admin: 'admin',
+  country_admin: 'country_admin',
 } as const;
 
 export type CashbackProfileCountry = typeof CashbackProfileCountry[keyof typeof CashbackProfileCountry];
@@ -154,6 +155,83 @@ export interface CashbackAdminBootstrapResult {
   eid: string;
   name: string;
   email: string;
+}
+
+export type CashbackCountrySupervisorCountry = typeof CashbackCountrySupervisorCountry[keyof typeof CashbackCountrySupervisorCountry];
+
+
+export const CashbackCountrySupervisorCountry = {
+  Algeria: 'Algeria',
+  Libya: 'Libya',
+} as const;
+
+export interface CashbackCountrySupervisor {
+  uid: string;
+  eid: string;
+  name: string;
+  email: string;
+  country: CashbackCountrySupervisorCountry;
+  active: boolean;
+  createdAt: number;
+  /** @nullable */
+  lastLoginAt?: number | null;
+}
+
+export type CashbackCountrySupervisorCreateInputCountry = typeof CashbackCountrySupervisorCreateInputCountry[keyof typeof CashbackCountrySupervisorCreateInputCountry];
+
+
+export const CashbackCountrySupervisorCreateInputCountry = {
+  Algeria: 'Algeria',
+  Libya: 'Libya',
+} as const;
+
+export interface CashbackCountrySupervisorCreateInput {
+  /**
+     * @minLength 2
+     * @maxLength 100
+     */
+  name: string;
+  /** @maxLength 254 */
+  email: string;
+  /**
+     * @minLength 12
+     * @maxLength 128
+     */
+  password: string;
+  country: CashbackCountrySupervisorCreateInputCountry;
+}
+
+export type CashbackCountrySupervisorUpdateInputCountry = typeof CashbackCountrySupervisorUpdateInputCountry[keyof typeof CashbackCountrySupervisorUpdateInputCountry];
+
+
+export const CashbackCountrySupervisorUpdateInputCountry = {
+  Algeria: 'Algeria',
+  Libya: 'Libya',
+} as const;
+
+export interface CashbackCountrySupervisorUpdateInput {
+  /**
+     * @minLength 2
+     * @maxLength 100
+     */
+  name?: string;
+  /** @maxLength 254 */
+  email?: string;
+  country?: CashbackCountrySupervisorUpdateInputCountry;
+  active?: boolean;
+  /**
+     * @minLength 12
+     * @maxLength 128
+     */
+  password?: string;
+}
+
+export interface CashbackCountrySupervisorsResponse {
+  supervisors: CashbackCountrySupervisor[];
+}
+
+export interface CashbackCountrySupervisorResponse {
+  supervisor: CashbackCountrySupervisor;
 }
 
 /**

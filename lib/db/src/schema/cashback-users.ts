@@ -31,6 +31,8 @@ export const cashbackCustomers = pgTable("customers", {
 export const cashbackAdminUsers = pgTable("admin_users", {
   userId: text("user_id").primaryKey().references(() => cashbackUsers.id, { onDelete: "restrict" }),
   role: text("role").notNull().default("admin"),
+  country: text("country"),
   active: boolean("active").notNull().default(true),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
 });

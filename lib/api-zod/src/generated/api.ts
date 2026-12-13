@@ -23,7 +23,7 @@ export const HealthCheckResponse = zod.object({
 export const GetCashbackSessionResponse = zod.object({
   "profile": zod.object({
   "uid": zod.string(),
-  "role": zod.enum(['customer', 'merchant', 'admin']),
+  "role": zod.enum(['customer', 'merchant', 'admin', 'country_admin']),
   "eid": zod.string(),
   "name": zod.string(),
   "phone": zod.string().nullish(),
@@ -85,7 +85,7 @@ export const RegisterCashbackProfileBody = zod.object({
 
 export const RegisterCashbackProfileResponse = zod.object({
   "uid": zod.string(),
-  "role": zod.enum(['customer', 'merchant', 'admin']),
+  "role": zod.enum(['customer', 'merchant', 'admin', 'country_admin']),
   "eid": zod.string(),
   "name": zod.string(),
   "phone": zod.string().nullish(),
@@ -141,6 +141,106 @@ export const BootstrapCashbackAdminResponse = zod.object({
 
 
 /**
+ * @summary List country supervisors for the super administrator
+ */
+export const ListCashbackCountrySupervisorsResponse = zod.object({
+  "supervisors": zod.array(zod.object({
+  "uid": zod.string(),
+  "eid": zod.string(),
+  "name": zod.string(),
+  "email": zod.string().email(),
+  "country": zod.enum(['Algeria', 'Libya']),
+  "active": zod.boolean(),
+  "createdAt": zod.number().int(),
+  "lastLoginAt": zod.number().int().nullish()
+}))
+})
+
+
+/**
+ * @summary Create a country supervisor
+ */
+export const createCashbackCountrySupervisorBodyNameMin = 2;
+export const createCashbackCountrySupervisorBodyNameMax = 100;
+
+export const createCashbackCountrySupervisorBodyEmailMax = 254;
+
+export const createCashbackCountrySupervisorBodyPasswordMin = 12;
+export const createCashbackCountrySupervisorBodyPasswordMax = 128;
+
+
+
+export const CreateCashbackCountrySupervisorBody = zod.object({
+  "name": zod.string().min(createCashbackCountrySupervisorBodyNameMin).max(createCashbackCountrySupervisorBodyNameMax),
+  "email": zod.string().email().max(createCashbackCountrySupervisorBodyEmailMax),
+  "password": zod.string().min(createCashbackCountrySupervisorBodyPasswordMin).max(createCashbackCountrySupervisorBodyPasswordMax),
+  "country": zod.enum(['Algeria', 'Libya'])
+})
+
+export const CreateCashbackCountrySupervisorResponse = zod.object({
+  "supervisor": zod.object({
+  "uid": zod.string(),
+  "eid": zod.string(),
+  "name": zod.string(),
+  "email": zod.string().email(),
+  "country": zod.enum(['Algeria', 'Libya']),
+  "active": zod.boolean(),
+  "createdAt": zod.number().int(),
+  "lastLoginAt": zod.number().int().nullish()
+})
+})
+
+
+/**
+ * @summary Update a country supervisor or reset their password
+ */
+export const UpdateCashbackCountrySupervisorParams = zod.object({
+  "uid": zod.coerce.string()
+})
+
+export const updateCashbackCountrySupervisorBodyNameMin = 2;
+export const updateCashbackCountrySupervisorBodyNameMax = 100;
+
+export const updateCashbackCountrySupervisorBodyEmailMax = 254;
+
+export const updateCashbackCountrySupervisorBodyPasswordMin = 12;
+export const updateCashbackCountrySupervisorBodyPasswordMax = 128;
+
+
+
+export const UpdateCashbackCountrySupervisorBody = zod.object({
+  "name": zod.string().min(updateCashbackCountrySupervisorBodyNameMin).max(updateCashbackCountrySupervisorBodyNameMax).optional(),
+  "email": zod.string().email().max(updateCashbackCountrySupervisorBodyEmailMax).optional(),
+  "country": zod.enum(['Algeria', 'Libya']).optional(),
+  "active": zod.boolean().optional(),
+  "password": zod.string().min(updateCashbackCountrySupervisorBodyPasswordMin).max(updateCashbackCountrySupervisorBodyPasswordMax).optional()
+})
+
+export const UpdateCashbackCountrySupervisorResponse = zod.object({
+  "supervisor": zod.object({
+  "uid": zod.string(),
+  "eid": zod.string(),
+  "name": zod.string(),
+  "email": zod.string().email(),
+  "country": zod.enum(['Algeria', 'Libya']),
+  "active": zod.boolean(),
+  "createdAt": zod.number().int(),
+  "lastLoginAt": zod.number().int().nullish()
+})
+})
+
+
+/**
+ * @summary Revoke a country supervisor without deleting account history
+ */
+export const RevokeCashbackCountrySupervisorParams = zod.object({
+  "uid": zod.coerce.string()
+})
+
+export const RevokeCashbackCountrySupervisorResponse = zod.unknown()
+
+
+/**
  * @summary Sign in with an email address or verified phone and password
  */
 export const loginCashbackBodyIdentifierMax = 254;
@@ -161,7 +261,7 @@ export const LoginCashbackBody = zod.object({
 
 export const LoginCashbackResponse = zod.object({
   "uid": zod.string(),
-  "role": zod.enum(['customer', 'merchant', 'admin']),
+  "role": zod.enum(['customer', 'merchant', 'admin', 'country_admin']),
   "eid": zod.string(),
   "name": zod.string(),
   "phone": zod.string().nullish(),
@@ -767,7 +867,7 @@ export const UpdateCashbackPreferencesBody = zod.object({
 
 export const UpdateCashbackPreferencesResponse = zod.object({
   "uid": zod.string(),
-  "role": zod.enum(['customer', 'merchant', 'admin']),
+  "role": zod.enum(['customer', 'merchant', 'admin', 'country_admin']),
   "eid": zod.string(),
   "name": zod.string(),
   "phone": zod.string().nullish(),

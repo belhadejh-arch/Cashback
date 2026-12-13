@@ -29,7 +29,10 @@ import {
 import {
   authenticateRequest,
   CashbackError,
+  adminAuditFields,
+  assertAdminCountry,
   commit,
+  documentDelete,
   createSession,
   createSessionGrant,
   decodeCashbackFields,
@@ -43,6 +46,8 @@ import {
   mutateCashbackState,
   phoneLookupId,
   requireAdmin,
+  requireSuperAdmin,
+  isAdminProfile,
   revokeSession,
   savePreferences,
   sessionCookieName,
@@ -53,6 +58,11 @@ import {
   type CashbackProfile,
   type CashbackState,
 } from "../lib/cashback-neon";
+import {
+  countryAdminCanReadMedia,
+  countryForCustomer,
+  projectCountryAdminState,
+} from "../lib/country-admin-access";
 import {
   createProfilePhotoUpload,
   createReceiptPhotoUpload,
@@ -439,6 +449,9 @@ function projectState(
   const platformCommission = Number(state.settings?.platformCommission ?? 2);
 
   if (profile.role === "admin") return state;
+  if (profile.role === "country_admin") {
+    return projectCountryAdminState(profile, state);
+  }
   if (profile.role === "customer") {
     const customer = customers.find((entry: any) => entry.id === profile.eid);
     const customerCountry = normalizeCountry(customer?.country ?? profile.country);
@@ -536,6 +549,19 @@ function projectState(
   };
 }
 
+function countryAdminCanSeeNote(
+  profile: CashbackProfile,
+  state: CashbackState,
+  note: Record<string, any>,
+): boolean {
+  if (profile.role === "admin") return true;
+  if (profile.role !== "country_admin" || !profile.country || note.to !== "admin") return false;
+  const merchantId = String(note.data?.merchantId ?? note.merchantId ?? "");
+  if (!merchantId) return false;
+  const merchant = (state.merchants ?? []).find((entry: any) => entry.id === merchantId);
+  return normalizeCountry(merchant?.country) === profile.country;
+}
+
 router.get("/cashback/session", async (req, res) => {
   try {
     const profile = (req as AuthenticatedRequest).cashbackProfile;
@@ -567,9 +593,10 @@ router.get("/cashback/notifications", async (req, res) => {
   try {
     const profile = (req as AuthenticatedRequest).cashbackProfile;
     const { state } = await getState();
-    const recipient = profile.role === "admin" ? "admin" : profile.eid;
+    const recipient = isAdminProfile(profile) ? "admin" : profile.eid;
     const notifications = (state.notes ?? [])
-      .filter((note: any) => note.to === recipient)
+      .filter((note: any) => note.to === recipient &&
+        (profile.role !== "country_admin" || countryAdminCanSeeNote(profile, state, note)))
       .slice(0, 300);
     res.json({
       notifications,
@@ -583,11 +610,15 @@ router.get("/cashback/notifications", async (req, res) => {
 router.post("/cashback/notifications/read-all", async (req, res) => {
   try {
     const profile = (req as AuthenticatedRequest).cashbackProfile;
-    const recipient = profile.role === "admin" ? "admin" : profile.eid;
+    const recipient = isAdminProfile(profile) ? "admin" : profile.eid;
     const result = await mutateState((state) => {
       let updated = 0;
       for (const note of state.notes ?? []) {
-        if (note.to === recipient && !note.read) {
+        if (
+          note.to === recipient &&
+          !note.read &&
+          (profile.role !== "country_admin" || countryAdminCanSeeNote(profile, state, note))
+        ) {
           note.read = true;
           updated += 1;
         }
@@ -595,6 +626,268 @@ router.post("/cashback/notifications/read-all", async (req, res) => {
       return { result: { ok: true, updated } };
     });
     res.json(result);
+  } catch (error) {
+    respondError(res, error);
+  }
+});
+
+function publicCountrySupervisor(entry: Record<string, any>) {
+  return {
+    uid: String(entry.uid),
+    eid: String(entry.eid),
+    name: String(entry.name ?? ""),
+    email: String(entry.email ?? ""),
+    country: normalizeCountry(entry.country),
+    active: entry.active === true,
+    createdAt: Number(entry.createdAt ?? 0),
+    lastLoginAt: Number(entry.lastLoginAt ?? 0) || null,
+  };
+}
+
+router.get("/cashback/admin/country-supervisors", async (req, res) => {
+  try {
+    requireSuperAdmin((req as AuthenticatedRequest).cashbackProfile);
+    const { state } = await getState();
+    res.json({
+      supervisors: (state.countrySupervisors ?? [])
+        .map(publicCountrySupervisor)
+        .sort((a: any, b: any) => b.createdAt - a.createdAt),
+    });
+  } catch (error) {
+    respondError(res, error);
+  }
+});
+
+router.post("/cashback/admin/country-supervisors", async (req, res) => {
+  const profile = (req as AuthenticatedRequest).cashbackProfile;
+  try {
+    requireSuperAdmin(profile);
+    const input = req.body && typeof req.body === "object" ? req.body : {};
+    const name = fieldString(input.name);
+    const email = fieldString(input.email).toLowerCase();
+    const country = normalizeCountry(input.country);
+    const password = typeof input.password === "string" ? input.password : "";
+    if (
+      Object.keys(input).some((key) => !["name", "email", "country", "password"].includes(key)) ||
+      name.length < 2 || name.length > 100 ||
+      email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+      !country || password.length < 12 || password.length > 128
+    ) {
+      throw new CashbackError(400, "INVALID_COUNTRY_SUPERVISOR");
+    }
+    const emailId = emailLookupId(email);
+    const emailDocument = await getDocument(`account_emails/${emailId}`);
+    if (decodeCashbackFields(emailDocument).uid) {
+      throw new CashbackError(409, "EMAIL_ALREADY_REGISTERED");
+    }
+    const uid = `u_${randomUUID().replaceAll("-", "").slice(0, 24)}`;
+    const eid = `a_${randomUUID().replaceAll("-", "").slice(0, 16)}`;
+    const now = Date.now();
+    const passwordHash = hashPassword(password);
+    const userFields = {
+      role: "country_admin",
+      eid,
+      name,
+      email,
+      country,
+      adminActive: true,
+      adminType: "country",
+      createdAt: now,
+      lastLoginAt: null,
+      preferences: { language: "ar", theme: "dark" },
+    };
+    const accountFields = {
+      email,
+      passwordSalt: passwordHash.salt,
+      passwordHash: passwordHash.hash,
+      createdAt: now,
+    };
+    await mutateState((state) => {
+      state.countrySupervisors ??= [];
+      if (state.countrySupervisors.some((entry: any) => entry.email === email)) {
+        throw new CashbackError(409, "EMAIL_ALREADY_REGISTERED");
+      }
+      const supervisor = {
+        uid, eid, name, email, country, active: true,
+        createdAt: now, lastLoginAt: null,
+      };
+      state.countrySupervisors.unshift(supervisor);
+      state.audit ??= [];
+      state.audit.unshift({
+        id: `audit_${randomUUID().replaceAll("-", "").slice(0, 18)}`,
+        action: "country_supervisor_created",
+        resourceType: "country_supervisor",
+        resourceId: uid,
+        country,
+        ...adminAuditFields(profile),
+        at: now,
+      });
+      return {
+        result: publicCountrySupervisor(supervisor),
+        extraWrites: [
+          documentWrite("account_emails", emailId, { uid }, false),
+          documentWrite("accounts", uid, accountFields, false),
+          documentWrite("users", uid, userFields, false),
+        ],
+        syncAdminUsers: true,
+      };
+    });
+    res.status(201).json({ supervisor: publicCountrySupervisor({ uid, eid, name, email, country, active: true, createdAt: now }) });
+  } catch (error) {
+    respondError(res, error);
+  }
+});
+
+router.patch("/cashback/admin/country-supervisors/:uid", async (req, res) => {
+  const profile = (req as unknown as AuthenticatedRequest).cashbackProfile;
+  try {
+    requireSuperAdmin(profile);
+    const uid = String(req.params.uid ?? "");
+    if (!/^u_[a-f0-9]{24}$/.test(uid)) throw new CashbackError(400, "INVALID_ID");
+    const input = req.body && typeof req.body === "object" ? req.body : {};
+    const allowedKeys = new Set(["name", "email", "country", "active", "password"]);
+    if (!Object.keys(input).length || Object.keys(input).some((key) => !allowedKeys.has(key))) {
+      throw new CashbackError(400, "INVALID_COUNTRY_SUPERVISOR");
+    }
+    const userDoc = await getDocument(`users/${uid}`);
+    const accountDoc = await getDocument(`accounts/${uid}`);
+    const userFields = decodeCashbackFields(userDoc);
+    const accountFields = decodeCashbackFields(accountDoc);
+    if (!userDoc || !accountDoc || userFields.role !== "country_admin") {
+      throw new CashbackError(404, "COUNTRY_SUPERVISOR_NOT_FOUND");
+    }
+    const name = input.name === undefined ? String(userFields.name ?? "") : fieldString(input.name);
+    const email = input.email === undefined ? String(userFields.email ?? "") : fieldString(input.email).toLowerCase();
+    const country = input.country === undefined ? normalizeCountry(userFields.country) : normalizeCountry(input.country);
+    const active = input.active === undefined ? userFields.adminActive === true : input.active;
+    const password = input.password === undefined ? "" : input.password;
+    if (
+      name.length < 2 || name.length > 100 ||
+      email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+      !country || typeof active !== "boolean" ||
+      (password !== "" && (typeof password !== "string" || password.length < 12 || password.length > 128))
+    ) {
+      throw new CashbackError(400, "INVALID_COUNTRY_SUPERVISOR");
+    }
+    const oldEmail = String(userFields.email ?? accountFields.email ?? "").toLowerCase();
+    const oldEmailId = emailLookupId(oldEmail);
+    const newEmailId = emailLookupId(email);
+    let newEmailOwner = "";
+    if (oldEmail !== email) {
+      const newEmailDoc = await getDocument(`account_emails/${newEmailId}`);
+      newEmailOwner = String(decodeCashbackFields(newEmailDoc).uid ?? "");
+      if (newEmailOwner && newEmailOwner !== uid) {
+        throw new CashbackError(409, "EMAIL_ALREADY_REGISTERED");
+      }
+    }
+    const now = Date.now();
+    const nextUserFields = {
+      ...userFields,
+      role: "country_admin",
+      name,
+      email,
+      country,
+      adminActive: active,
+      adminType: "country",
+      status: active ? "active" : "suspended",
+      updatedAt: now,
+    };
+    const nextAccountFields = {
+      ...accountFields,
+      email,
+      ...(password ? (() => {
+        const nextPassword = hashPassword(password);
+        return { passwordSalt: nextPassword.salt, passwordHash: nextPassword.hash };
+      })() : {}),
+    };
+    const userWrite = documentWrite("users", uid, nextUserFields, true);
+    userWrite.currentDocument = { updateTime: userDoc.updateTime };
+    const accountWrite = documentWrite("accounts", uid, nextAccountFields, true);
+    accountWrite.currentDocument = { updateTime: accountDoc.updateTime };
+    const emailWrites = oldEmail !== email
+      ? [
+          ...(newEmailOwner ? [] : [documentWrite("account_emails", newEmailId, { uid }, false)]),
+          documentDelete("account_emails", oldEmailId, true),
+        ]
+      : [];
+    await mutateState((state) => {
+      const supervisor = (state.countrySupervisors ?? []).find((entry: any) => entry.uid === uid);
+      if (!supervisor) throw new CashbackError(404, "COUNTRY_SUPERVISOR_NOT_FOUND");
+      const before = { name: supervisor.name, email: supervisor.email, country: supervisor.country, active: supervisor.active };
+      Object.assign(supervisor, { name, email, country, active });
+      const action = password
+        ? "country_supervisor_password_reset"
+        : active !== before.active
+          ? active ? "country_supervisor_activated" : "country_supervisor_deactivated"
+          : "country_supervisor_updated";
+      state.audit ??= [];
+      state.audit.unshift({
+        id: `audit_${randomUUID().replaceAll("-", "").slice(0, 18)}`,
+        action,
+        resourceType: "country_supervisor",
+        resourceId: uid,
+        before,
+        after: { name, email, country, active },
+        ...adminAuditFields(profile),
+        at: now,
+      });
+      return {
+        result: publicCountrySupervisor(supervisor),
+        extraWrites: [userWrite, accountWrite, ...emailWrites],
+        syncAdminUsers: true,
+      };
+    });
+    res.json({
+      supervisor: publicCountrySupervisor({
+        uid, eid: userFields.eid, name, email, country, active,
+        createdAt: userFields.createdAt, lastLoginAt: userFields.lastLoginAt,
+      }),
+    });
+  } catch (error) {
+    respondError(res, error);
+  }
+});
+
+router.delete("/cashback/admin/country-supervisors/:uid", async (req, res) => {
+  const profile = (req as unknown as AuthenticatedRequest).cashbackProfile;
+  try {
+    requireSuperAdmin(profile);
+    const uid = String(req.params.uid ?? "");
+    if (!/^u_[a-f0-9]{24}$/.test(uid)) throw new CashbackError(400, "INVALID_ID");
+    const userDoc = await getDocument(`users/${uid}`);
+    const userFields = decodeCashbackFields(userDoc);
+    if (!userDoc || userFields.role !== "country_admin") {
+      throw new CashbackError(404, "COUNTRY_SUPERVISOR_NOT_FOUND");
+    }
+    const now = Date.now();
+    const userWrite = documentWrite("users", uid, {
+      ...userFields,
+      adminActive: false,
+      status: "suspended",
+      updatedAt: now,
+    }, true);
+    userWrite.currentDocument = { updateTime: userDoc.updateTime };
+    await mutateState((state) => {
+      const supervisor = (state.countrySupervisors ?? []).find((entry: any) => entry.uid === uid);
+      if (!supervisor) throw new CashbackError(404, "COUNTRY_SUPERVISOR_NOT_FOUND");
+      supervisor.active = false;
+      state.audit ??= [];
+      state.audit.unshift({
+        id: `audit_${randomUUID().replaceAll("-", "").slice(0, 18)}`,
+        action: "country_supervisor_revoked",
+        resourceType: "country_supervisor",
+        resourceId: uid,
+        country: supervisor.country,
+        ...adminAuditFields(profile),
+        at: now,
+      });
+      return {
+        result: { ok: true },
+        extraWrites: [userWrite],
+        syncAdminUsers: true,
+      };
+    });
+    res.json({ ok: true, revoked: true });
   } catch (error) {
     respondError(res, error);
   }
@@ -802,16 +1095,46 @@ router.post("/cashback/auth/login", async (req, res) => {
     if (!profileDocument) throw new CashbackError(401, "INVALID_CREDENTIALS");
     const role = fields.role as CashbackProfile["role"];
     const eid = String(fields.eid ?? "");
-    if (!eid || !["customer", "merchant", "admin"].includes(role)) {
+    if (!eid || !["customer", "merchant", "admin", "country_admin"].includes(role)) {
       throw new CashbackError(403, "PROFILE_INCOMPLETE");
+    }
+    if (
+      role === "country_admin" &&
+      (fields.adminActive !== true || !normalizeCountry(fields.country))
+    ) {
+      throw new CashbackError(403, "ADMIN_ACCOUNT_DISABLED");
     }
     if (role === "customer") {
       const { state } = await getState();
       const customer = (state.customers ?? []).find((entry: any) => entry.id === eid);
       if (customer?.status === "suspended") throw new CashbackError(403, "ACCOUNT_SUSPENDED");
     }
-    if (parsed.data.role && role !== parsed.data.role && role !== "admin") {
+    if (parsed.data.role && role !== parsed.data.role && role !== "admin" && role !== "country_admin") {
       throw new CashbackError(403, "ACCOUNT_TYPE_MISMATCH");
+    }
+    if (role === "country_admin") {
+      const lastLoginAt = Date.now();
+      const updatedProfile = { ...fields, lastLoginAt };
+      const profileWrite = documentWrite("users", uid, updatedProfile, true);
+      profileWrite.currentDocument = { updateTime: profileDocument.updateTime };
+      await mutateState((state) => {
+        const supervisor = (state.countrySupervisors ?? []).find(
+          (entry: any) => entry.uid === uid,
+        );
+        if (
+          !supervisor ||
+          supervisor.active !== true ||
+          supervisor.country !== normalizeCountry(fields.country)
+        ) {
+          throw new CashbackError(403, "ADMIN_ACCOUNT_DISABLED");
+        }
+        supervisor.lastLoginAt = lastLoginAt;
+        return {
+          result: { ok: true },
+          extraWrites: [profileWrite],
+          syncAdminUsers: true,
+        };
+      });
     }
     const sessionToken = await createSession(uid);
     res.cookie(sessionCookieName(), sessionToken, {
@@ -828,6 +1151,7 @@ router.post("/cashback/auth/login", async (req, res) => {
       name: String(fields.name ?? ""),
       phone: fields.phone ?? null,
       email: typeof fields.email === "string" ? fields.email : email || null,
+      ...(role === "country_admin" ? { country: normalizeCountry(fields.country) } : {}),
       preferences: fields.preferences ?? { language: "ar", theme: "dark" },
     });
   } catch (error) {
@@ -1135,7 +1459,7 @@ function getParamId(req: any): string {
 router.patch("/cashback/receipts/:id/decision", async (req, res) => {
   const profile = (req as unknown as AuthenticatedRequest).cashbackProfile;
   try {
-    if (profile.role !== "admin" && profile.role !== "merchant") {
+    if (profile.role !== "admin" && profile.role !== "country_admin" && profile.role !== "merchant") {
       throw new CashbackError(403, "NO_PERMISSION");
     }
     const id = getParamId(req);
@@ -1158,6 +1482,7 @@ router.patch("/cashback/receipts/:id/decision", async (req, res) => {
       const merchant = (state.merchants ?? []).find((entry: any) => entry.id === claim.mid);
       const customer = (state.customers ?? []).find((entry: any) => entry.id === claim.cid);
       if (!merchant || !customer) throw new CashbackError(409, "RECEIPT_PROFILE_MISSING");
+      if (profile.role === "country_admin") assertAdminCountry(profile, merchant.country);
       if (parsed.data.approved && merchant.balanceFrozen === true) {
         throw new CashbackError(409, "MERCHANT_BALANCE_FROZEN");
       }
@@ -1167,7 +1492,7 @@ router.patch("/cashback/receipts/:id/decision", async (req, res) => {
       if (parsed.data.approved) {
         const submittedAmount = Number(claim.submittedAmount ?? claim.amount);
         const verifiedAmount = Math.round(
-          (Number(profile.role === "admin" ? parsed.data.approvedAmount ?? claim.amount : claim.amount) + Number.EPSILON) * 100,
+          (Number(isAdminProfile(profile) ? parsed.data.approvedAmount ?? claim.amount : claim.amount) + Number.EPSILON) * 100,
         ) / 100;
         if (
           !Number.isFinite(verifiedAmount) ||
@@ -1254,6 +1579,7 @@ router.patch("/cashback/receipts/:id/decision", async (req, res) => {
           settledAmount: settlement.amount,
           outstandingAmount: commissionEntry.outstandingAmount,
           adminUid: profile.uid,
+          ...adminAuditFields(profile),
           at: Date.now(),
         });
         state.txns ??= [];
@@ -1305,6 +1631,7 @@ router.patch("/cashback/receipts/:id/decision", async (req, res) => {
           invoiceAmount: Number(claim.amount),
           reason: decisionReason,
           adminUid: profile.uid,
+          ...adminAuditFields(profile),
           at: Date.now(),
         });
         addCashbackNotification(state, customer.id, "customer.receipt.rejected", {
@@ -1364,6 +1691,7 @@ router.patch("/cashback/merchants/:id/decision", async (req, res) => {
     await mutateState((state) => {
       const merchant = (state.merchants ?? []).find((entry: any) => entry.id === id);
       if (!merchant) throw new CashbackError(404, "MERCHANT_NOT_FOUND");
+      assertAdminCountry(profile, merchant.country);
       if (merchant.status !== "pending") throw new CashbackError(409, "MERCHANT_ALREADY_REVIEWED");
       if (parsed.data.approved) {
         merchant.status = "active";
@@ -1394,6 +1722,16 @@ router.patch("/cashback/merchants/:id/decision", async (req, res) => {
           reason: merchant.rejectionReason,
         });
       }
+      state.audit ??= [];
+      state.audit.unshift({
+        id: `audit_${randomUUID().replaceAll("-", "").slice(0, 18)}`,
+        action: parsed.data.approved ? "merchant_application_approved" : "merchant_application_rejected",
+        resourceType: "merchant",
+        resourceId: merchant.id,
+        country: merchant.country,
+        ...adminAuditFields(profile),
+        at: Date.now(),
+      });
       return { result: { id: merchant.id, status: merchant.status } };
     });
     res.json({ ok: true });
@@ -1724,6 +2062,7 @@ router.post("/cashback/wallet/payments/:id/reversal", async (req, res) => {
       if (!customer || !merchant) {
         throw new CashbackError(409, "PAYMENT_PARTY_NOT_FOUND");
       }
+      assertAdminCountry(profile, merchant.country);
       const amount = Math.round(Number(payment.amount) * 100) / 100;
       customer.cbm ??= {};
       customer.cbm[merchant.id] = Math.round(
@@ -1758,6 +2097,7 @@ router.post("/cashback/wallet/payments/:id/reversal", async (req, res) => {
         amount,
         reason,
         adminUid: profile.uid,
+        ...adminAuditFields(profile),
         at: payment.reversedAt,
         merchantDebtAdded: debtAdded,
       });
@@ -1915,7 +2255,7 @@ router.get("/cashback/profile/photo", async (req, res) => {
 router.patch("/cashback/settings/rate", async (req, res) => {
   const profile = (req as AuthenticatedRequest).cashbackProfile;
   try {
-    requireAdmin(profile);
+    requireSuperAdmin(profile);
     const parsed = UpdateCashbackRateBody.safeParse(req.body);
     if (!parsed.success) throw new CashbackError(400, "INVALID_REQUEST");
     const rate = Number(parsed.data.rate);
@@ -1950,6 +2290,7 @@ router.patch("/cashback/settings/rate", async (req, res) => {
         previousRates,
         rates: { cashback: rate, platformCommission: platformCommissionRate },
         adminUid: profile.uid,
+        ...adminAuditFields(profile),
         at: Date.now(),
       });
       return { result: { rate, platformCommissionRate } };
@@ -1963,7 +2304,7 @@ router.patch("/cashback/settings/rate", async (req, res) => {
 router.patch("/cashback/settings/categories", async (req, res) => {
   const profile = (req as AuthenticatedRequest).cashbackProfile;
   try {
-    unauthorizedRole(profile, "admin");
+    requireSuperAdmin(profile);
     const parsed = UpdateCashbackCategoriesBody.safeParse(req.body);
     if (!parsed.success) throw new CashbackError(400, "INVALID_CATEGORIES");
     const categories = [...new Set(parsed.data.categories)];
@@ -1980,7 +2321,7 @@ router.patch("/cashback/settings/categories", async (req, res) => {
 router.patch("/cashback/settings/system", async (req, res) => {
   const profile = (req as AuthenticatedRequest).cashbackProfile;
   try {
-    requireAdmin(profile);
+    requireSuperAdmin(profile);
     const parsed = UpdateCashbackSystemSettingsBody.safeParse(req.body);
     if (!parsed.success || !Object.keys(parsed.data).length) {
       throw new CashbackError(400, "INVALID_REQUEST");
@@ -2025,6 +2366,7 @@ router.patch("/cashback/settings/system", async (req, res) => {
         before,
         settings: savedSettings,
         adminUid: profile.uid,
+        ...adminAuditFields(profile),
         at: Date.now(),
       });
       return { result: savedSettings };
@@ -2048,6 +2390,7 @@ router.patch("/cashback/admin/customers/:id/status", async (req, res) => {
     await mutateState((state) => {
       const customer = (state.customers ?? []).find((entry: any) => entry.id === id);
       if (!customer) throw new CashbackError(404, "CUSTOMER_NOT_FOUND");
+      assertAdminCountry(profile, countryForCustomer(state, customer));
       state.audit ??= [];
       if (parsed.data.status !== undefined) {
         const previousStatus = customer.status ?? "active";
@@ -2061,6 +2404,7 @@ router.patch("/cashback/admin/customers/:id/status", async (req, res) => {
           previousStatus,
           status: customer.status,
           adminUid: profile.uid,
+          ...adminAuditFields(profile),
           at: Date.now(),
         });
         addCashbackNotification(
@@ -2081,6 +2425,7 @@ router.patch("/cashback/admin/customers/:id/status", async (req, res) => {
           previousBalanceFrozen,
           balanceFrozen: customer.balanceFrozen,
           adminUid: profile.uid,
+          ...adminAuditFields(profile),
           at: Date.now(),
         });
         addCashbackNotification(
@@ -2110,6 +2455,7 @@ router.patch("/cashback/admin/merchants/:id/status", async (req, res) => {
     await mutateState((state) => {
       const merchant = (state.merchants ?? []).find((entry: any) => entry.id === id);
       if (!merchant) throw new CashbackError(404, "MERCHANT_NOT_FOUND");
+      assertAdminCountry(profile, merchant.country);
       if (parsed.data.status !== undefined && !["active", "suspended"].includes(merchant.status)) {
         throw new CashbackError(409, "MERCHANT_NOT_ACTIVATED");
       }
@@ -2126,6 +2472,7 @@ router.patch("/cashback/admin/merchants/:id/status", async (req, res) => {
           previousStatus,
           status: merchant.status,
           adminUid: profile.uid,
+          ...adminAuditFields(profile),
           at: Date.now(),
         });
         addCashbackNotification(
@@ -2151,6 +2498,7 @@ router.patch("/cashback/admin/merchants/:id/status", async (req, res) => {
           balanceFrozen: merchant.balanceFrozen,
           settlementAmount: settlement?.amount ?? 0,
           adminUid: profile.uid,
+          ...adminAuditFields(profile),
           at: Date.now(),
         });
         addCashbackNotification(
@@ -2191,6 +2539,7 @@ router.patch("/cashback/admin/merchants/:id/category", async (req, res) => {
         previousCategory,
         category: merchant.cat,
         adminUid: profile.uid,
+        ...adminAuditFields(profile),
         at: Date.now(),
       });
       return { result: { ok: true, merchantId: merchant.id, category: merchant.cat } };
@@ -2212,6 +2561,7 @@ router.post("/cashback/admin/merchants/:id/rotate-qr", async (req, res) => {
       if (!merchant || !["active", "suspended"].includes(merchant.status)) {
         throw new CashbackError(404, "MERCHANT_NOT_FOUND");
       }
+      assertAdminCountry(profile, merchant.country);
       const previousPublicId = merchant.publicId ?? null;
       const existingIds = new Set(
         (state.merchants ?? [])
@@ -2237,6 +2587,7 @@ router.post("/cashback/admin/merchants/:id/rotate-qr", async (req, res) => {
         previousPublicId,
         publicId: merchant.publicId,
         adminUid: profile.uid,
+        ...adminAuditFields(profile),
         at: Date.now(),
       });
       addCashbackNotification(state, merchant.id, "merchant.qr.rotated");
@@ -2259,6 +2610,7 @@ router.get("/cashback/media/:id", async (req, res) => {
     if (!media) throw new CashbackError(404, "MEDIA_NOT_FOUND");
     const fields = decodeCashbackFields(media);
     const allowed =
+      countryAdminCanReadMedia(profile, state, id) ||
       profile.role === "admin" ||
       fields.ownerUid === profile.uid ||
       (profile.role === "customer" &&

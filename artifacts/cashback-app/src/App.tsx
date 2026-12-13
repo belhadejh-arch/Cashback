@@ -391,7 +391,7 @@ function AppInner() {
        ? matches.sort((a,b)=>distanceKm(nearbyCoords,a)-distanceKm(nearbyCoords,b))
        : matches;
    }, [activeMerchants,search,selectedCategory,countryFilter,cityFilter,nearbyCoords]);
-  const customer = profile?.role === 'customer'; const merchant = profile?.role === 'merchant'; const admin = profile?.role === 'admin';
+   const customer = profile?.role === 'customer'; const merchant = profile?.role === 'merchant'; const admin = profile?.role === 'admin' || profile?.role === 'country_admin';
   const clearMessages = () => { setError(''); setNotice(''); };
   async function changeCustomerCountry(nextCountry: 'Algeria'|'Libya') {
     if (!customer || !profile) return;
@@ -1089,7 +1089,7 @@ function AppInner() {
       onLogout={()=>void logout()}
     />,false,false);
   }
-  if (admin) return shell(<AdminDashboard merchants={merchants} claims={claims} state={state} t={t} lang={lang} reason={reason} setReason={setReason} decideShop={decideShop} decideClaim={decideClaim} rate={rateValue} setRate={setRateValue} platformCommissionRate={platformCommissionValue} setPlatformCommissionRate={setPlatformCommissionValue} saveRate={saveRate} saveCategories={saveCategories} reversePayment={reverseQrPayment} reversalPending={reversePayment.isPending} notice={notice} error={error} onRefresh={()=>void refetch()} />);
+  if (admin) return shell(<AdminDashboard merchants={merchants} claims={claims} state={state} t={t} lang={lang} reason={reason} setReason={setReason} decideShop={decideShop} decideClaim={decideClaim} rate={rateValue} setRate={setRateValue} platformCommissionRate={platformCommissionValue} setPlatformCommissionRate={setPlatformCommissionValue} saveRate={saveRate} saveCategories={saveCategories} reversePayment={reverseQrPayment} reversalPending={reversePayment.isPending} notice={notice} error={error} onRefresh={()=>void refetch()} isCountryAdmin={profile?.role==='country_admin'} country={profile?.country} />);
   if (!customer) return shell(<Empty icon={<CircleHelp size={28}/>} title={t('noPermission')} text={t('retryLoad')}/>);
 
   const customerClaims=claims.filter(c=>c.cid===profile.eid);
@@ -1474,13 +1474,13 @@ async function downloadMerchantQr(t:(key:string)=>string,shopName:string,shopId:
   } catch { alert(t('qrExportError')); }
 }
 function Metric({label,value,icon}:{label:string;value:string;icon:ReactNode}) { return <div className="surface" style={{padding:17}}><div style={{color:'hsl(var(--primary))'}}>{icon}</div><strong style={{fontSize:27,display:'block'}}>{value}</strong><span className="subtle">{label}</span></div>; }
-function AdminDashboard({merchants,claims,state,t,lang,reason,setReason,decideShop,decideClaim,rate,setRate,platformCommissionRate,setPlatformCommissionRate,saveRate,saveCategories,reversePayment,reversalPending,notice,error,onRefresh}:{merchants:Merchant[];claims:Claim[];state:Session['state'];t:(s:string)=>string;lang:Lang;reason:string;setReason:(s:string)=>void;decideShop:(m:Merchant,a:boolean)=>void;decideClaim:(c:Claim,a:boolean,amount?:number,decisionReason?:string)=>void;rate:string;setRate:(s:string)=>void;platformCommissionRate:string;setPlatformCommissionRate:(s:string)=>void;saveRate:()=>void;saveCategories:(categories:string[])=>void;reversePayment:(id:string,reason:string)=>Promise<void>;reversalPending:boolean;notice:string;error:string;onRefresh:()=>void}) {
+function AdminDashboard({merchants,claims,state,t,lang,reason,setReason,decideShop,decideClaim,rate,setRate,platformCommissionRate,setPlatformCommissionRate,saveRate,saveCategories,reversePayment,reversalPending,notice,error,onRefresh,isCountryAdmin,country}:{merchants:Merchant[];claims:Claim[];state:Session['state'];t:(s:string)=>string;lang:Lang;reason:string;setReason:(s:string)=>void;decideShop:(m:Merchant,a:boolean)=>void;decideClaim:(c:Claim,a:boolean,amount?:number,decisionReason?:string)=>void;rate:string;setRate:(s:string)=>void;platformCommissionRate:string;setPlatformCommissionRate:(s:string)=>void;saveRate:()=>void;saveCategories:(categories:string[])=>void;reversePayment:(id:string,reason:string)=>Promise<void>;reversalPending:boolean;notice:string;error:string;onRefresh:()=>void;isCountryAdmin:boolean;country?:'Algeria'|'Libya'}) {
   return <AdminConsole merchants={merchants} claims={claims} state={state as unknown as Record<string,unknown>} t={t} lang={lang}
     reason={reason} setReason={setReason} decideShop={(m,approved)=>decideShop(m as Merchant,approved)}
      decideClaim={(c,approved,amount,decisionReason)=>decideClaim(c as Claim,approved,amount,decisionReason)} rate={rate} setRate={setRate}
     platformCommissionRate={platformCommissionRate} setPlatformCommissionRate={setPlatformCommissionRate}
     saveRate={saveRate} saveCategories={saveCategories} reversePayment={reversePayment}
-    reversalPending={reversalPending} notice={notice} error={error} onRefresh={onRefresh}/>;
+     reversalPending={reversalPending} notice={notice} error={error} onRefresh={onRefresh} isCountryAdmin={isCountryAdmin} country={country}/>;
 }
 function PaymentReversalList({payments,merchants,customers,lang,t,reversePayment,pending}:{payments:NonNullable<Session['state']['cbpays']>;merchants:Merchant[];customers:NonNullable<Session['state']['customers']>;lang:Lang;t:(key:string)=>string;reversePayment:(id:string,reason:string)=>Promise<void>;pending:boolean}) {
   const [editingId,setEditingId]=useState('');

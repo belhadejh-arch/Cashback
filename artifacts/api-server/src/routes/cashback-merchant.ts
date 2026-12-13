@@ -24,6 +24,8 @@ import { addCashbackNotification } from "../lib/cashback-notifications";
 import { verifyChargilySignature } from "../lib/chargily";
 import {
   CashbackError,
+  adminAuditFields,
+  assertAdminCountry,
   authenticateRequest,
   commit,
   decodeCashbackFields,
@@ -33,6 +35,7 @@ import {
   getState,
   mutateCashbackState,
   requireAdmin,
+  requireSuperAdmin,
   settleMerchantCommissionObligations,
   stateWrite,
   unauthorizedRole,
@@ -336,6 +339,14 @@ router.patch("/cashback/admin/store-change-requests/:id/decision", async (req, r
       if (request.status !== "pending") throw new CashbackError(409, "CHANGE_REQUEST_ALREADY_REVIEWED");
       const merchant = (state.merchants ?? []).find((entry: any) => entry.id === request.merchantId);
       if (!merchant) throw new CashbackError(409, "MERCHANT_NOT_FOUND");
+      assertAdminCountry(profile, merchant.country);
+      if (
+        profile.role === "country_admin" &&
+        request.changes?.country &&
+        normalizeCountry(request.changes.country) !== profile.country
+      ) {
+        throw new CashbackError(403, "COUNTRY_SCOPE_CANNOT_BE_CHANGED");
+      }
       request.status = parsed.data.approved ? "approved" : "rejected";
       request.reviewedAt = Date.now();
       request.reviewedBy = profile.uid;
@@ -363,6 +374,7 @@ router.patch("/cashback/admin/store-change-requests/:id/decision", async (req, r
         requestId: request.id,
         merchantId: merchant.id,
         adminUid: profile.uid,
+        ...adminAuditFields(profile),
         at: Date.now(),
         reason: reason || undefined,
       });
@@ -593,6 +605,7 @@ router.patch("/cashback/admin/topups/:id/decision", async (req, res) => {
       if (request.status !== "pending") throw new CashbackError(409, "TOPUP_ALREADY_REVIEWED");
       const merchant = (state.merchants ?? []).find((entry: any) => entry.id === request.merchantId);
       if (!merchant) throw new CashbackError(409, "MERCHANT_NOT_FOUND");
+      assertAdminCountry(profile, merchant.country);
       request.status = parsed.data.approved ? "approved" : "rejected";
       request.reason = reason || undefined;
       request.reviewedAt = Date.now();
@@ -629,6 +642,7 @@ router.patch("/cashback/admin/topups/:id/decision", async (req, res) => {
         commissionRewardSettled: request.commissionRewardSettled ?? 0,
         commissionPlatformSettled: request.commissionPlatformSettled ?? 0,
         adminUid: profile.uid,
+        ...adminAuditFields(profile),
         at: Date.now(),
         reason: reason || undefined,
       });
@@ -724,6 +738,7 @@ router.patch("/cashback/admin/withdrawals/:id/update", async (req, res) => {
       if (request.status !== "transferring") throw new CashbackError(409, "INVALID_WITHDRAWAL_TRANSITION");
       const merchant = (state.merchants ?? []).find((entry: any) => entry.id === request.merchantId);
       if (!merchant) throw new CashbackError(409, "MERCHANT_NOT_FOUND");
+      assertAdminCountry(profile, merchant.country);
       transferProof = await verifyMerchantUpload(
         request.merchantUid,
         merchant.id,
@@ -746,6 +761,7 @@ router.patch("/cashback/admin/withdrawals/:id/update", async (req, res) => {
       }
       const merchant = (state.merchants ?? []).find((entry: any) => entry.id === request.merchantId);
       if (!merchant) throw new CashbackError(409, "MERCHANT_NOT_FOUND");
+      assertAdminCountry(profile, merchant.country);
       if (merchant.balanceFrozen === true && parsed.data.status !== "rejected") {
         throw new CashbackError(409, "MERCHANT_BALANCE_FROZEN");
       }
@@ -796,6 +812,7 @@ router.patch("/cashback/admin/withdrawals/:id/update", async (req, res) => {
         transferReference: transferReference || undefined,
         transferProofId: transferProof?.photoId,
         adminUid: profile.uid,
+        ...adminAuditFields(profile),
         at: Date.now(),
         reason: reason || undefined,
       });
@@ -823,6 +840,7 @@ router.post("/cashback/admin/withdrawals/:id/proof-upload-url", async (req, res)
     if (request.status !== "transferring") throw new CashbackError(409, "INVALID_WITHDRAWAL_TRANSITION");
     const merchant = (state.merchants ?? []).find((entry: any) => entry.id === request.merchantId);
     if (!merchant || !request.merchantUid) throw new CashbackError(409, "MERCHANT_NOT_FOUND");
+    assertAdminCountry(profile, merchant.country);
 
     const uploadId = `merchant_asset_${randomUUID().replaceAll("-", "")}`;
     const upload = await createMerchantAssetUpload(
@@ -870,6 +888,7 @@ router.patch("/cashback/admin/merchants/:id/commission-rates", async (req, res) 
     await mutateCashbackState((state) => {
       const merchant = (state.merchants ?? []).find((entry: any) => entry.id === params.data.id);
       if (!merchant) throw new CashbackError(404, "MERCHANT_NOT_FOUND");
+      assertAdminCountry(profile, merchant.country);
       const cashbackRate = parsed.data.cashbackRate;
       const platformCommissionRate = parsed.data.platformCommissionRate;
       const effectiveCashbackRate = Number(cashbackRate ?? state.settings?.cashback ?? 4);
@@ -891,6 +910,7 @@ router.patch("/cashback/admin/merchants/:id/commission-rates", async (req, res) 
         effectiveCashbackRate,
         effectiveCommissionRate,
         adminUid: profile.uid,
+        ...adminAuditFields(profile),
         at: Date.now(),
       });
       return {
@@ -912,7 +932,7 @@ router.patch("/cashback/admin/merchants/:id/commission-rates", async (req, res) 
 router.patch("/cashback/settings/payment-methods", async (req, res) => {
   const profile = (req as AuthenticatedRequest).cashbackProfile;
   try {
-    requireAdmin(profile);
+    requireSuperAdmin(profile);
     const parsed = UpdateCashbackPaymentMethodsBody.safeParse(req.body);
     if (!parsed.success) throw new CashbackError(400, "INVALID_REQUEST");
     const ids = parsed.data.methods.map((method) => method.id.trim());

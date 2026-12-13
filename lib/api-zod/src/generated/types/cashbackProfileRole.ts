@@ -13,4 +13,5 @@ export const CashbackProfileRole = {
   customer: 'customer',
   merchant: 'merchant',
   admin: 'admin',
+  country_admin: 'country_admin',
 } as const;

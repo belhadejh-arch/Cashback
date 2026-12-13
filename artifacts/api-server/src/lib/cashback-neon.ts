@@ -20,7 +20,7 @@ const DOCUMENT_ROOT = `projects/${PROJECT_ID}/databases/(default)/documents`;
 const SESSION_COOKIE = "cashback_session";
 const SESSION_LIFETIME_MS = 30 * 24 * 60 * 60 * 1000;
 
-export type CashbackRole = "customer" | "merchant" | "admin";
+export type CashbackRole = "customer" | "merchant" | "admin" | "country_admin";
 export type CashbackProfile = {
   uid: string;
   role: CashbackRole;
@@ -72,6 +72,7 @@ const emptyState = (): CashbackState => ({
   paymentSessions: [],
   notes: [],
   audit: [],
+  countrySupervisors: [],
 });
 
 function normalizeState(state: CashbackState): CashbackState {
@@ -87,7 +88,7 @@ function normalizeState(state: CashbackState): CashbackState {
   state.settings.paymentMethods ??= [];
   state.settings.maxTopupAmountDzd ??= null;
   state.settings.maxTopupAmountLyd ??= null;
-  for (const key of ["merchants", "customers", "claims", "invoiceDuplicateAttempts", "merchantCommissionLedger", "merchantCommissionSettlements", "ratings", "txns", "cbpays", "paymentSessions", "notes", "audit", "merchantTopups", "merchantWithdrawals", "merchantStoreChangeRequests"]) {
+  for (const key of ["merchants", "customers", "claims", "invoiceDuplicateAttempts", "merchantCommissionLedger", "merchantCommissionSettlements", "ratings", "txns", "cbpays", "paymentSessions", "notes", "audit", "countrySupervisors", "merchantTopups", "merchantWithdrawals", "merchantStoreChangeRequests"]) {
     if (!Array.isArray(state[key])) state[key] = [];
   }
   state.categories ??= ["restaurants", "cafes", "clothing", "electronics", "malls", "groceries", "perfume", "gifts", "shops"];
@@ -235,18 +236,35 @@ export function documentWrite(
   return write;
 }
 
+export function documentDelete(
+  collection: string,
+  id: string,
+  exists?: boolean,
+): any {
+  const write: Record<string, any> = {
+    delete: { name: `${DOCUMENT_ROOT}/${collection}/${id}` },
+  };
+  if (exists !== undefined) write.currentDocument = { exists };
+  return write;
+}
+
 export async function commit(
   writes: any[],
-  options: { syncInvoiceRecords?: boolean } = {},
+  options: { syncInvoiceRecords?: boolean; syncAdminUsers?: boolean } = {},
 ): Promise<boolean> {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
     for (const write of writes) {
-      if (!write?.update?.name || !write.update.fields) {
+      const documentPath = write?.update?.name ?? write?.delete?.name;
+      if (
+        typeof documentPath !== "string" ||
+        (write?.update && !write.update.fields) ||
+        (!write?.update && !write?.delete)
+      ) {
         throw new CashbackError(400, "UNSUPPORTED_DATABASE_WRITE");
       }
-      const path = relativePath(write.update.name);
+      const path = relativePath(documentPath);
       const condition = write.currentDocument as
         | { exists?: boolean; updateTime?: string }
         | undefined;
@@ -265,6 +283,17 @@ export async function commit(
       ) {
         await client.query("ROLLBACK");
         return false;
+      }
+      if (write.delete) {
+        if (!current) {
+          if (condition?.exists === true) {
+            await client.query("ROLLBACK");
+            return false;
+          }
+          continue;
+        }
+        await client.query("DELETE FROM cashback_documents WHERE path = $1", [path]);
+        continue;
       }
       const nextRevision = Number(current?.revision ?? 0) + 1;
       const body = JSON.stringify({
@@ -342,6 +371,10 @@ export async function commit(
         await syncCashbackRelationalState(client, state);
       }
     }
+    if (options.syncAdminUsers) {
+      const { syncCashbackAdminUsers } = await import("./cashback-relational-sync");
+      await syncCashbackAdminUsers(client);
+    }
     await client.query("COMMIT");
     return true;
   } catch (error) {
@@ -357,16 +390,17 @@ export async function mutateCashbackState<T>(
     result: T;
     extraWrites?: any[];
     syncInvoiceRecords?: boolean;
+    syncAdminUsers?: boolean;
   },
 ): Promise<T> {
   for (let attempt = 0; attempt < 5; attempt += 1) {
     const current = await getState();
-    const { result, extraWrites = [], syncInvoiceRecords = false } = mutate(current.state);
+    const { result, extraWrites = [], syncInvoiceRecords = false, syncAdminUsers = false } = mutate(current.state);
     if (
       await commit([
         stateWrite(current.state, current.updateTime, current.revision),
         ...extraWrites,
-      ], { syncInvoiceRecords })
+      ], { syncInvoiceRecords, syncAdminUsers })
     ) {
       return result;
     }
@@ -441,11 +475,17 @@ export async function authenticateRequest(req: Request): Promise<CashbackProfile
   const role = fields.role;
   const eid = fields.eid;
   if (
-    (role !== "customer" && role !== "merchant" && role !== "admin") ||
+    (role !== "customer" && role !== "merchant" && role !== "admin" && role !== "country_admin") ||
     typeof eid !== "string" ||
     !eid
   ) {
     throw new CashbackError(403, "PROFILE_INCOMPLETE");
+  }
+  const country = fields.country === "Algeria" || fields.country === "Libya"
+    ? fields.country
+    : undefined;
+  if (role === "country_admin" && (fields.adminActive !== true || !country)) {
+    throw new CashbackError(403, "ADMIN_ACCOUNT_DISABLED");
   }
   return {
     uid: session.uid,
@@ -455,9 +495,8 @@ export async function authenticateRequest(req: Request): Promise<CashbackProfile
     phone: fields.phone ? String(fields.phone) : null,
     email: fields.email ? String(fields.email) : null,
     avatarUpdatedAt: Number(fields.avatarUpdatedAt ?? 0) || undefined,
-    country: fields.country === "Algeria" || fields.country === "Libya"
-      ? fields.country
-      : undefined,
+    country,
+    ...(role === "country_admin" ? { adminType: "country" as const } : role === "admin" ? { adminType: "super" as const } : {}),
     preferences: fields.preferences ?? { language: "ar", theme: "dark" },
   };
 }
@@ -520,7 +559,35 @@ export async function verifyNeonConnection(): Promise<void> {
 }
 
 export function requireAdmin(profile: CashbackProfile): void {
-  if (profile.role !== "admin") throw new CashbackError(403, "ADMIN_REQUIRED");
+  if (profile.role !== "admin" && profile.role !== "country_admin") {
+    throw new CashbackError(403, "ADMIN_REQUIRED");
+  }
+}
+
+export function requireSuperAdmin(profile: CashbackProfile): void {
+  if (profile.role !== "admin") throw new CashbackError(403, "SUPER_ADMIN_REQUIRED");
+}
+
+export function assertAdminCountry(profile: CashbackProfile, country: unknown): void {
+  if (profile.role === "admin") return;
+  const normalized = String(country ?? "").trim().toLowerCase();
+  const expected = profile.country === "Algeria" ? ["algeria", "algérie", "dz", "الجزائر"] : ["libya", "libye", "ly", "ليبيا"];
+  if (profile.role !== "country_admin" || !profile.country || !expected.includes(normalized)) {
+    throw new CashbackError(404, "RESOURCE_NOT_FOUND");
+  }
+}
+
+export function adminAuditFields(profile: CashbackProfile): Record<string, string> {
+  return {
+    adminUid: profile.uid,
+    actorUid: profile.uid,
+    actorRole: profile.role,
+    actorName: profile.name,
+  };
+}
+
+export function isAdminProfile(profile: CashbackProfile): boolean {
+  return profile.role === "admin" || profile.role === "country_admin";
 }
 
 export function unauthorizedRole(profile: CashbackProfile, role: CashbackRole): void {

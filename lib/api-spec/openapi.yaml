@@ -115,6 +115,84 @@ paths:
           description: An administrator is already initialized
         "503":
           description: Setup token is not configured
+  /cashback/admin/country-supervisors:
+    get:
+      operationId: listCashbackCountrySupervisors
+      tags: [cashback]
+      summary: List country supervisors for the super administrator
+      responses:
+        "200":
+          description: Country supervisors
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CashbackCountrySupervisorsResponse"
+        "403":
+          description: Super administrator required
+    post:
+      operationId: createCashbackCountrySupervisor
+      tags: [cashback]
+      summary: Create a country supervisor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CashbackCountrySupervisorCreateInput"
+      responses:
+        "201":
+          description: Supervisor created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CashbackCountrySupervisorResponse"
+        "403":
+          description: Super administrator required
+        "409":
+          description: Email already registered
+  /cashback/admin/country-supervisors/{uid}:
+    patch:
+      operationId: updateCashbackCountrySupervisor
+      tags: [cashback]
+      summary: Update a country supervisor or reset their password
+      parameters:
+        - in: path
+          name: uid
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CashbackCountrySupervisorUpdateInput"
+      responses:
+        "200":
+          description: Supervisor updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CashbackCountrySupervisorResponse"
+        "403":
+          description: Super administrator required
+        "404":
+          description: Supervisor not found
+    delete:
+      operationId: revokeCashbackCountrySupervisor
+      tags: [cashback]
+      summary: Revoke a country supervisor without deleting account history
+      parameters:
+        - in: path
+          name: uid
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Supervisor access revoked
+        "403":
+          description: Super administrator required
+        "404":
+          description: Supervisor not found
   /cashback/auth/login:
     post:
       operationId: loginCashback
@@ -917,7 +995,7 @@ components:
       required: [uid, role, eid, name]
       properties:
         uid: { type: string }
-        role: { type: string, enum: [customer, merchant, admin] }
+        role: { type: string, enum: [customer, merchant, admin, country_admin] }
         eid: { type: string }
         name: { type: string }
         phone: { type: ["string", "null"] }
@@ -985,6 +1063,46 @@ components:
         eid: { type: string }
         name: { type: string }
         email: { type: string, format: email }
+    CashbackCountrySupervisor:
+      type: object
+      required: [uid, eid, name, email, country, active, createdAt]
+      properties:
+        uid: { type: string }
+        eid: { type: string }
+        name: { type: string }
+        email: { type: string, format: email }
+        country: { type: string, enum: [Algeria, Libya] }
+        active: { type: boolean }
+        createdAt: { type: integer }
+        lastLoginAt: { type: ["integer", "null"] }
+    CashbackCountrySupervisorCreateInput:
+      type: object
+      required: [name, email, password, country]
+      properties:
+        name: { type: string, minLength: 2, maxLength: 100 }
+        email: { type: string, format: email, maxLength: 254 }
+        password: { type: string, minLength: 12, maxLength: 128 }
+        country: { type: string, enum: [Algeria, Libya] }
+    CashbackCountrySupervisorUpdateInput:
+      type: object
+      properties:
+        name: { type: string, minLength: 2, maxLength: 100 }
+        email: { type: string, format: email, maxLength: 254 }
+        country: { type: string, enum: [Algeria, Libya] }
+        active: { type: boolean }
+        password: { type: string, minLength: 12, maxLength: 128 }
+    CashbackCountrySupervisorsResponse:
+      type: object
+      required: [supervisors]
+      properties:
+        supervisors:
+          type: array
+          items: { $ref: "#/components/schemas/CashbackCountrySupervisor" }
+    CashbackCountrySupervisorResponse:
+      type: object
+      required: [supervisor]
+      properties:
+        supervisor: { $ref: "#/components/schemas/CashbackCountrySupervisor" }
     CashbackLogin:
       type: object
       required: [password]

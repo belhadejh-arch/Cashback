@@ -201,6 +201,54 @@ export async function syncCashbackInvoiceRecords(
   );
 }
 
+export async function syncCashbackAdminUsers(client: any): Promise<void> {
+  const docs = await client.query(
+    "SELECT path, body FROM cashback_documents WHERE path LIKE 'users/%' OR path LIKE 'accounts/%'",
+  );
+  const now = new Date();
+  const profiles = new Map<string, Row>();
+  const accounts = new Map<string, Row>();
+  for (const doc of docs.rows) {
+    const [collection, ...parts] = String(doc.path).split("/");
+    const id = parts.join("/");
+    if (!id) continue;
+    (collection === "accounts" ? accounts : profiles).set(id, documentFields(doc.body));
+  }
+  const rows = [...new Set([...profiles.keys(), ...accounts.keys()])].flatMap((id) => {
+    const profile = profiles.get(id) ?? {};
+    const account = accounts.get(id) ?? {};
+    if (profile.role !== "admin" && profile.role !== "country_admin") return [];
+    const country = profile.role === "country_admin" &&
+      (profile.country === "Algeria" || profile.country === "Libya")
+      ? profile.country
+      : null;
+    const status = profile.role === "admin" || profile.adminActive === true ? "active" : "suspended";
+    const userRecord = { profile, account: { role: account.role, eid: account.eid } };
+    const userRow = [
+      id, profile.role, text(profile.eid ?? account.eid) ?? id,
+      text(profile.email ?? account.email), text(profile.phone ?? account.phone),
+      text(profile.name ?? account.name), status,
+      text(account.passwordSalt), text(account.passwordHash),
+      asObject(profile.preferences), userRecord, now,
+    ];
+    return [{
+      adminRow: [
+        id, profile.role, country, status !== "suspended",
+        timestamp(profile.createdAt) ?? now, timestamp(profile.lastLoginAt),
+      ],
+      userRow,
+    }];
+  });
+  const userRows = rows.map((entry: any) => entry.userRow);
+  const adminRows = rows.map((entry: any) => entry.adminRow);
+  await upsertMany(client, "users",
+    ["id", "role", "entity_id", "email", "phone", "name", "status", "password_salt", "password_hash", "preferences", "record", "updated_at"],
+    ["id"], userRows);
+  await upsertMany(client, "admin_users",
+    ["user_id", "role", "country", "active", "created_at", "last_login_at"],
+    ["user_id"], adminRows);
+}
+
 export async function syncCashbackRelationalState(client: any, state: Row): Promise<void> {
   const customers = asArray(state.customers);
   const merchants = asArray(state.merchants);
@@ -245,7 +293,9 @@ export async function syncCashbackRelationalState(client: any, state: Row): Prom
       email: text(profile.email ?? account.email),
       phone: text(profile.phone ?? account.phone),
       name: text(profile.name ?? account.name),
-      status: text(entity?.status) ?? "active",
+      status: role === "country_admin"
+        ? profile.adminActive === true ? "active" : "suspended"
+        : text(entity?.status) ?? "active",
       passwordSalt: text(account.passwordSalt),
       passwordHash: text(account.passwordHash),
       preferences: asObject(profile.preferences),
@@ -532,9 +582,17 @@ export async function syncCashbackRelationalState(client: any, state: Row): Prom
   );
 
   await upsertMany(client, "admin_users",
-    ["user_id", "role", "active"],
+    ["user_id", "role", "country", "active", "created_at", "last_login_at"],
     ["user_id"],
-    users.filter((user) => user.role === "admin").map((user) => [user.id, "admin", user.status !== "suspended"]),
+    users.filter((user) => user.role === "admin" || user.role === "country_admin")
+      .map((user) => {
+        const profile = asObject(user.record?.profile);
+        return [
+          user.id, user.role, user.role === "country_admin" ? text(profile.country) : null,
+          user.status !== "suspended", timestamp(profile.createdAt) ?? now,
+          timestamp(profile.lastLoginAt),
+        ];
+      }),
   );
 
   await upsertMany(client, "audit_logs",
