@@ -11,6 +11,7 @@ const result = await build({
 });
 const {
   creditMerchantWallet,
+  checkMerchantInvoiceFunding,
   debitMerchantWallet,
   getMerchantWalletBalance,
   migrateMerchantWalletBalances,
@@ -80,4 +81,26 @@ test("commission settlements deduct from the same unified wallet", () => {
   assert.equal(merchant.payoutBalance, 0);
   assert.equal(state.merchantCommissionSettlements[0].source, "merchant_wallet");
   assert.equal(state.merchantCommissionSettlements[0].sourceId, "qr-payment-1");
+});
+
+test("invoice funding reserves prior commission debt and reversal debt before approval", () => {
+  const merchant = { id: "merchant-a", walletBalance: 100, payoutDebt: 5 };
+  const state = {
+    merchantCommissionLedger: [{
+      id: "commission-prior",
+      merchantId: "merchant-a",
+      rewardOutstanding: 20,
+      platformCommissionOutstanding: 10,
+    }],
+  };
+  assert.deepEqual(checkMerchantInvoiceFunding(state, merchant, 65), {
+    walletBalance: 100,
+    commissionDue: 30,
+    payoutDebt: 5,
+    availableBalance: 65,
+    requiredAmount: 65,
+    sufficient: true,
+  });
+  assert.equal(checkMerchantInvoiceFunding(state, merchant, 65.01).sufficient, false);
+  assert.equal(checkMerchantInvoiceFunding(state, { ...merchant, walletBalance: 0 }, 1).sufficient, false);
 });

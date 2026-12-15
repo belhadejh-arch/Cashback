@@ -13,6 +13,7 @@ import {
 import { migrateMerchantWalletBalances } from "./commission-ledger";
 export {
   creditMerchantWallet,
+  checkMerchantInvoiceFunding,
   debitMerchantWallet,
   getMerchantWalletBalance,
   getMerchantCommissionDue,

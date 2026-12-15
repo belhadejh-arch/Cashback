@@ -41,6 +41,7 @@ import {
   getDocument,
   hasCashbackAdminAccount,
   creditMerchantWallet,
+  checkMerchantInvoiceFunding,
   debitMerchantWallet,
   settleMerchantCommissionObligations,
   getState,
@@ -1370,6 +1371,29 @@ router.post("/cashback/receipts", async (req, res) => {
           Math.round(Number(claim.amount || 0) * 100) === Math.round(amount * 100) &&
           claim.status !== "cancelled",
       );
+      const cashbackRate = Number(merchant.cashbackRate ?? state.settings?.cashback ?? 4);
+      const platformCommissionRate = Number(
+        merchant.platformCommissionRate ?? state.settings?.platformCommission ?? 2,
+      );
+      if (
+        !Number.isFinite(cashbackRate) ||
+        !Number.isFinite(platformCommissionRate) ||
+        cashbackRate < 0 ||
+        platformCommissionRate < 0 ||
+        cashbackRate + platformCommissionRate > 100
+      ) {
+        throw new CashbackError(409, "INVALID_COMMISSION_CONFIGURATION");
+      }
+      const estimatedAmounts = calculateCommissionAmounts(
+        amount,
+        cashbackRate,
+        platformCommissionRate,
+      );
+      const fundingCheck = checkMerchantInvoiceFunding(
+        state,
+        merchant,
+        estimatedAmounts.merchantObligationAmount,
+      );
       const value = {
         id: claimId,
         mid: merchant.id,
@@ -1383,6 +1407,8 @@ router.post("/cashback/receipts", async (req, res) => {
         imageHash: image.hash,
         ...(uploadedPhoto ? { uploadId: uploadedPhoto.uploadId } : {}),
         ...(possibleDuplicate ? { possibleDuplicate: true } : {}),
+        walletFundingStatusAtSubmission: fundingCheck.sufficient ? "sufficient" : "insufficient",
+        walletFundingCheckedAt: Date.now(),
         submitIp: String(req.ip ?? ""),
         status: "pending",
         created: Date.now(),
@@ -1525,6 +1551,14 @@ router.patch("/cashback/receipts/:id/decision", async (req, res) => {
           cashbackRate,
           platformCommissionRate,
         );
+        const fundingCheck = checkMerchantInvoiceFunding(
+          state,
+          merchant,
+          amounts.merchantObligationAmount,
+        );
+        if (!fundingCheck.sufficient) {
+          throw new CashbackError(409, "MERCHANT_WALLET_INSUFFICIENT");
+        }
         const cashback = amounts.cashbackAmount;
         const platformCommission = amounts.platformCommissionAmount;
         const merchantObligation = amounts.merchantObligationAmount;
@@ -1560,6 +1594,12 @@ router.patch("/cashback/receipts/:id/decision", async (req, res) => {
           (Number(customer.cbm[merchant.id] ?? 0) + cashback) * 100,
         ) / 100;
         const settlement = settleMerchantCommissionObligations(state, merchant, claim.id);
+        if (
+          settlement.amount + 0.000001 <
+          fundingCheck.commissionDue + amounts.merchantObligationAmount
+        ) {
+          throw new CashbackError(409, "MERCHANT_WALLET_INSUFFICIENT");
+        }
         claim.status = "approved";
         claim.cashback = cashback;
         claim.reviewedAt = Date.now();

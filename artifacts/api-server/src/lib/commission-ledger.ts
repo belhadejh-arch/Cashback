@@ -118,6 +118,37 @@ export function getMerchantCommissionDue(state: any, merchantId: string): number
   );
 }
 
+export function checkMerchantInvoiceFunding(
+  state: any,
+  merchant: Record<string, any>,
+  invoiceObligation: number,
+) {
+  const walletBalance = getMerchantWalletBalance(merchant);
+  const rawCommissionDue = getMerchantCommissionDue(state, String(merchant.id ?? ""));
+  const rawPayoutDebt = Number(merchant.payoutDebt ?? 0);
+  const commissionDue = Number.isFinite(rawCommissionDue)
+    ? Math.max(0, roundLedgerAmount(rawCommissionDue))
+    : Number.POSITIVE_INFINITY;
+  const payoutDebt = Number.isFinite(rawPayoutDebt)
+    ? Math.max(0, roundLedgerAmount(rawPayoutDebt))
+    : Number.POSITIVE_INFINITY;
+  const requiredAmount = Number.isFinite(invoiceObligation) && invoiceObligation >= 0
+    ? roundLedgerAmount(invoiceObligation)
+    : Number.POSITIVE_INFINITY;
+  const availableBalance = Math.max(
+    0,
+    roundLedgerAmount(walletBalance - commissionDue - payoutDebt),
+  );
+  return {
+    walletBalance,
+    commissionDue,
+    payoutDebt,
+    availableBalance,
+    requiredAmount,
+    sufficient: Number.isFinite(requiredAmount) && availableBalance >= requiredAmount,
+  };
+}
+
 export function settleMerchantCommissionObligations(
   state: any,
   merchant: Record<string, any>,
