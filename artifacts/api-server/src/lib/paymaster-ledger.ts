@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { addCashbackNotification } from "./cashback-notifications";
-import { settleMerchantCommissionObligations } from "./commission-ledger";
+import { creditMerchantWallet, settleMerchantCommissionObligations } from "./commission-ledger";
 import type { PayMasterSnapshot } from "./paymaster";
 
 export function applyPayMasterVerification(
@@ -76,14 +76,16 @@ export function applyPayMasterVerification(
   order.updatedAt = now;
   order.completedAt = now;
   order.paymentMethodName = "PayMaster · Bank card";
-  merchant.topupBalance = Math.round((Number(merchant.topupBalance ?? 0) + amount) * 100) / 100;
+  const walletCredit = creditMerchantWallet(merchant, amount);
   const settlement = merchant.balanceFrozen === true
     ? { amount: 0, rewardAmount: 0, platformCommissionAmount: 0 }
     : settleMerchantCommissionObligations(state, merchant, order.id);
+  order.payoutDebtSettled = walletCredit.debtSettled;
   order.commissionSettlementAmount = settlement.amount;
   order.commissionRewardSettled = settlement.rewardAmount;
   order.commissionPlatformSettled = settlement.platformCommissionAmount;
-  order.availableFundedBalance = merchant.topupBalance;
+  order.availableWalletBalance = merchant.walletBalance;
+  order.availableFundedBalance = merchant.walletBalance;
   addCashbackNotification(state, merchant.id, "merchant.topup.approved", {
     amount, currency: "LYD", requestId: order.id,
   });

@@ -3,6 +3,65 @@ import { randomBytes } from "node:crypto";
 const roundLedgerAmount = (value: number) =>
   Math.round((value + Number.EPSILON) * 100) / 100;
 
+export function getMerchantWalletBalance(merchant: Record<string, any>): number {
+  const walletBalance = Number(merchant.walletBalance);
+  if (merchant.walletBalance !== undefined && merchant.walletBalance !== null && Number.isFinite(walletBalance)) {
+    return Math.max(0, roundLedgerAmount(walletBalance));
+  }
+  const fundedBalance = Number(merchant.topupBalance ?? 0);
+  const payoutBalance = Number(merchant.payoutBalance ?? 0);
+  return Math.max(
+    0,
+    roundLedgerAmount(
+      (Number.isFinite(fundedBalance) ? fundedBalance : 0) +
+      (Number.isFinite(payoutBalance) ? payoutBalance : 0),
+    ),
+  );
+}
+
+export function setMerchantWalletBalance(
+  merchant: Record<string, any>,
+  balance: number,
+): number {
+  const walletBalance = Math.max(0, roundLedgerAmount(balance));
+  merchant.walletBalance = walletBalance;
+  // Keep legacy fields at zero so older projections cannot count the same funds twice.
+  merchant.topupBalance = 0;
+  merchant.payoutBalance = 0;
+  return walletBalance;
+}
+
+export function creditMerchantWallet(
+  merchant: Record<string, any>,
+  amount: number,
+): { balance: number; debtSettled: number } {
+  const credit = Math.max(0, roundLedgerAmount(amount));
+  const previousDebt = Math.max(0, roundLedgerAmount(Number(merchant.payoutDebt ?? 0)));
+  const debtSettled = Math.min(previousDebt, credit);
+  merchant.payoutDebt = roundLedgerAmount(previousDebt - debtSettled);
+  const balance = setMerchantWalletBalance(
+    merchant,
+    getMerchantWalletBalance(merchant) + credit - debtSettled,
+  );
+  return { balance, debtSettled };
+}
+
+export function debitMerchantWallet(
+  merchant: Record<string, any>,
+  amount: number,
+  addShortfallToDebt = false,
+): { balance: number; debited: number; debtAdded: number } {
+  const debit = Math.max(0, roundLedgerAmount(amount));
+  const available = getMerchantWalletBalance(merchant);
+  const debited = Math.min(available, debit);
+  const debtAdded = addShortfallToDebt ? roundLedgerAmount(debit - debited) : 0;
+  const balance = setMerchantWalletBalance(merchant, available - debited);
+  if (debtAdded > 0) {
+    merchant.payoutDebt = roundLedgerAmount(Number(merchant.payoutDebt ?? 0) + debtAdded);
+  }
+  return { balance, debited, debtAdded };
+}
+
 export function calculateCommissionAmounts(
   invoiceAmount: number,
   cashbackRate: number,
@@ -58,7 +117,7 @@ export function settleMerchantCommissionObligations(
 ): { amount: number; rewardAmount: number; platformCommissionAmount: number } {
   state.merchantCommissionLedger ??= [];
   state.merchantCommissionSettlements ??= [];
-  let available = Math.max(0, roundLedgerAmount(Number(merchant.topupBalance ?? 0)));
+  let available = getMerchantWalletBalance(merchant);
   let rewardAmount = 0;
   let platformCommissionAmount = 0;
   const ledger = state.merchantCommissionLedger
@@ -126,7 +185,7 @@ export function settleMerchantCommissionObligations(
         receiptId: entry.receiptId,
         country: entry.country ?? null,
         currency: entry.currency ?? null,
-        source: "merchant_topup_balance",
+        source: "merchant_wallet",
         sourceId,
         rewardAmount: rewardPaid,
         platformCommissionAmount: commissionPaid,
@@ -135,7 +194,7 @@ export function settleMerchantCommissionObligations(
       });
     }
   }
-  merchant.topupBalance = available;
+  setMerchantWalletBalance(merchant, available);
   return {
     amount: roundLedgerAmount(rewardAmount + platformCommissionAmount),
     rewardAmount,

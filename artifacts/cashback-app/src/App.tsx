@@ -32,7 +32,7 @@ import { notificationCopy } from '@/components/notifications/notification-copy';
 
 type Lang = 'en' | 'fr' | 'ar';
 type Theme = 'dark' | 'light';
-type Merchant = { id: string; name: string; cat?: string; status?: string; country?: string; city?: string; address?: string; mapsUrl?: string; lat?: number; lng?: number; cashbackRate?: number|null; platformCommissionRate?: number|null; logoId?: string; coverId?: string; publicId?: string; qrValue?: string; description?: string; phone?: string; openingHours?: string; legalData?: Record<string, string>; rating?: number; ratingCount?: number; userRating?: number; payoutBalance?: number; payoutDebt?: number; topupBalance?: number; reservedWithdrawalBalance?: number };
+type Merchant = { id: string; name: string; cat?: string; status?: string; country?: string; city?: string; address?: string; mapsUrl?: string; lat?: number; lng?: number; cashbackRate?: number|null; platformCommissionRate?: number|null; logoId?: string; coverId?: string; publicId?: string; qrValue?: string; description?: string; phone?: string; openingHours?: string; legalData?: Record<string, string>; rating?: number; ratingCount?: number; userRating?: number; walletBalance?: number; payoutBalance?: number; payoutDebt?: number; topupBalance?: number; reservedWithdrawalBalance?: number };
 type Claim = { id: string; mid: string; cid: string; invoiceNumber?: string; normalizedInvoiceNumber?: string; date?: string; amount: number; submittedAmount?: number; verifiedAmount?: number; photoId?: string; status: string; created?: string; cashback?: number; cashbackRate?: number; platformCommission?: number; platformCommissionRate?: number; merchantObligation?: number; netSale?: number; commissionOutstanding?: number; commissionSettled?: number; reason?: string; submitIp?: string; submittedByUid?: string; possibleDuplicate?: boolean };
 type Txn = { id: string; t?: string; mid: string; cid: string; amount: number; cashback?: number; method?: string };
 type CashbackNote = { id: string; to?: string; text: string; t?: number; read?: boolean };
@@ -1410,7 +1410,7 @@ function MerchantDashboard({shop,state,claims,t,lang,notice,error,onRefresh}:{sh
       <Metric label={t('sales')} value={String(ownClaims.filter(c=>c.status==='approved').length)} icon={<ReceiptText/>}/>
       <Metric label={t('receiptQueue')} value={String(open.length)} icon={<Clock3/>}/>
       <Metric label={t('merchantQrPayments')} value={formatMoney(received,shop?.country)} icon={<Banknote/>}/>
-      <Metric label={t('merchantWalletBalance')} value={formatMoney(Number(shop?.payoutBalance||0),shop?.country)} icon={<Wallet/>}/>
+      <Metric label={t('merchantWalletBalance')} value={formatMoney(Number(shop?.walletBalance??(Number(shop?.topupBalance||0)+Number(shop?.payoutBalance||0))),shop?.country)} icon={<Wallet/>}/>
       {Number(shop?.payoutDebt||0)>0&&<Metric label={t('merchantWalletDebt')} value={formatMoney(Number(shop?.payoutDebt),shop?.country)} icon={<RotateCcw/>}/>}
     </div>
     <section className="surface merchant-qr-card" style={{padding:20}}>

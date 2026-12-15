@@ -1,6 +1,6 @@
 export type MerchantWalletEntry = {
   id: string;
-  wallet: "received" | "funded";
+  wallet: "merchant";
   kind: string;
   direction: "credit" | "debit" | "pending" | "void";
   amount: number;
@@ -39,18 +39,17 @@ export function buildMerchantWalletLedgers(input: {
   qrPayments?: unknown;
   withdrawals?: unknown;
   commissionSettlements?: unknown;
-}): { received: MerchantWalletEntry[]; funded: MerchantWalletEntry[] } {
-  const received: MerchantWalletEntry[] = [];
-  const funded: MerchantWalletEntry[] = [];
-  const add = (target: MerchantWalletEntry[], entry: MerchantWalletEntry) => target.push(entry);
+}): { entries: MerchantWalletEntry[] } {
+  const entries: MerchantWalletEntry[] = [];
+  const add = (entry: MerchantWalletEntry) => entries.push(entry);
 
   for (const topup of rows(input.topups).filter((row) => belongsToMerchant(row, input.merchantId))) {
     const status = statusOf(topup);
     const confirmed = ["approved", "accepted", "paid", "funded", "done", "completed"].includes(status);
     const failed = ["rejected", "failed", "expired", "cancelled", "canceled"].includes(status);
-    add(funded, {
+    add({
       id: `topup:${text(topup.id)}`,
-      wallet: "funded",
+      wallet: "merchant",
       kind: "topup",
       direction: confirmed ? "credit" : failed ? "void" : "pending",
       amount: amount(topup.amount),
@@ -58,14 +57,27 @@ export function buildMerchantWalletLedgers(input: {
       createdAt: eventTime(topup, "createdAt", "created", "at"),
       reference: text(first(topup, "reference", "paymentRef", "transactionId", "id")),
     });
+    if (amount(topup.payoutDebtSettled) > 0) {
+      add({
+        id: `topup:${text(topup.id)}:debt-recovery`,
+        wallet: "merchant",
+        kind: "debt_recovery",
+        direction: "debit",
+        amount: amount(topup.payoutDebtSettled),
+        status: "settled",
+        createdAt: eventTime(topup, "paidAt", "updatedAt", "createdAt", "created", "at"),
+        reference: text(first(topup, "reference", "paymentRef", "transactionId", "id")),
+      });
+    }
   }
 
   for (const settlement of rows(input.commissionSettlements).filter((row) =>
-    belongsToMerchant(row, input.merchantId) && text(row.source) === "merchant_topup_balance",
+    belongsToMerchant(row, input.merchantId) &&
+      ["merchant_topup_balance", "merchant_wallet"].includes(text(row.source)),
   )) {
-    add(funded, {
+    add({
       id: `settlement:${text(settlement.id)}`,
-      wallet: "funded",
+      wallet: "merchant",
       kind: "commission_settlement",
       direction: "debit",
       amount: amount(settlement.amount ?? (amount(settlement.rewardAmount) + amount(settlement.platformCommissionAmount))),
@@ -82,9 +94,9 @@ export function buildMerchantWalletLedgers(input: {
     const paymentId = text(first(payment, "id", "reference"));
     const paymentAmount = amount(payment.amount);
     const createdAt = eventTime(payment, "at", "createdAt", "created");
-    add(received, {
+    add({
       id: `qr:${paymentId}:credit`,
-      wallet: "received",
+      wallet: "merchant",
       kind: "qr_payment",
       direction: "credit",
       amount: paymentAmount,
@@ -92,10 +104,22 @@ export function buildMerchantWalletLedgers(input: {
       createdAt,
       reference: text(first(payment, "reference", "id")),
     });
+    if (amount(payment.payoutDebtSettled) > 0) {
+      add({
+        id: `qr:${paymentId}:debt-recovery`,
+        wallet: "merchant",
+        kind: "debt_recovery",
+        direction: "debit",
+        amount: amount(payment.payoutDebtSettled),
+        status: "settled",
+        createdAt,
+        reference: text(first(payment, "reference", "id")),
+      });
+    }
     if (reversed) {
-      add(received, {
+      add({
         id: `qr:${paymentId}:reversal`,
-        wallet: "received",
+        wallet: "merchant",
         kind: "qr_reversal",
         direction: "debit",
         amount: paymentAmount,
@@ -110,9 +134,9 @@ export function buildMerchantWalletLedgers(input: {
     const status = statusOf(withdrawal);
     const id = text(withdrawal.id);
     const createdAt = eventTime(withdrawal, "createdAt", "created", "at");
-    add(received, {
+    add({
       id: `withdrawal:${id}:reserve`,
-      wallet: "received",
+      wallet: "merchant",
       kind: status === "paid" ? "withdrawal_paid" : "withdrawal_reserved",
       direction: "debit",
       amount: amount(withdrawal.amount),
@@ -121,9 +145,9 @@ export function buildMerchantWalletLedgers(input: {
       reference: text(first(withdrawal, "reference", "transferReference", "id")),
     });
     if (status === "rejected") {
-      add(received, {
+      add({
         id: `withdrawal:${id}:refund`,
-        wallet: "received",
+        wallet: "merchant",
         kind: "withdrawal_refund",
         direction: "credit",
         amount: amount(withdrawal.amount),
@@ -131,12 +155,23 @@ export function buildMerchantWalletLedgers(input: {
         createdAt: eventTime(withdrawal, "updatedAt", "reviewedAt") ?? createdAt,
         reference: text(first(withdrawal, "reference", "id")),
       });
+      if (amount(withdrawal.payoutDebtSettled) > 0) {
+        add({
+          id: `withdrawal:${id}:debt-recovery`,
+          wallet: "merchant",
+          kind: "debt_recovery",
+          direction: "debit",
+          amount: amount(withdrawal.payoutDebtSettled),
+          status: "settled",
+          createdAt: eventTime(withdrawal, "updatedAt", "reviewedAt") ?? createdAt,
+          reference: text(first(withdrawal, "reference", "id")),
+        });
+      }
     }
   }
 
   const newestFirst = (a: MerchantWalletEntry, b: MerchantWalletEntry) =>
     timeValue(b.createdAt) - timeValue(a.createdAt);
-  received.sort(newestFirst);
-  funded.sort(newestFirst);
-  return { received, funded };
+  entries.sort(newestFirst);
+  return { entries };
 }

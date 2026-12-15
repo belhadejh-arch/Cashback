@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { addCashbackNotification } from "./cashback-notifications";
-import { settleMerchantCommissionObligations } from "./commission-ledger";
+import { creditMerchantWallet, settleMerchantCommissionObligations } from "./commission-ledger";
 import type { OneClickPaymentSnapshot } from "./oneclick";
 
 type OneClickLedgerState = {
@@ -171,16 +171,16 @@ export function applyOneClickVerification(
   topup.paidAt = now;
   topup.providerCreatedAt = payment.createdDate ?? null;
   topup.updatedAt = now;
-  merchant.topupBalance = Math.round(
-    (Number(merchant.topupBalance ?? 0) + amount + Number.EPSILON) * 100,
-  ) / 100;
+  const walletCredit = creditMerchantWallet(merchant, amount);
   const settlement = merchant.balanceFrozen === true
     ? { amount: 0, rewardAmount: 0, platformCommissionAmount: 0 }
     : settleMerchantCommissionObligations(state, merchant, topup.id);
+  topup.payoutDebtSettled = walletCredit.debtSettled;
   topup.commissionSettlementAmount = settlement.amount;
   topup.commissionRewardSettled = settlement.rewardAmount;
   topup.commissionPlatformSettled = settlement.platformCommissionAmount;
-  topup.availableFundedBalance = merchant.topupBalance;
+  topup.availableWalletBalance = merchant.walletBalance;
+  topup.availableFundedBalance = merchant.walletBalance;
 
   addCashbackNotification(state as any, merchant.id, "merchant.topup.approved", {
     amount,

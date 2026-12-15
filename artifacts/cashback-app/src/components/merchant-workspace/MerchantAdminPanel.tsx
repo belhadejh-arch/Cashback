@@ -116,7 +116,15 @@ const normalizeCountry = (v:unknown):'Algeria'|'Libya'|'' => {
 };
 
 export function MerchantAdminPanel({state,merchants,lang,onRefresh}:MerchantAdminPanelProps) {
-  const t = copy[lang];
+  const t = {
+    ...copy[lang],
+    commissionHint:lang==='ar'
+      ?'تُطبق النسب على الفواتير المقبولة لاحقاً. مكافآت الزبائن وعمولات التطبيق مستقلة، بينما تتجمع الشحنات وعائدات QR في محفظة التاجر نفسها.'
+      :lang==='fr'
+        ?'Les taux s’appliquent aux prochaines factures approuvées. Les récompenses et commissions restent distinctes ; les rechargements et recettes QR alimentent le même portefeuille commerçant.'
+        :'Rates apply to future approved invoices. Customer rewards and platform fees remain separate; top-ups and QR proceeds share one merchant wallet.',
+    walletBalance:lang==='ar'?'رصيد محفظة التاجر':lang==='fr'?'Solde du portefeuille commerçant':'Merchant wallet balance',
+  };
   const rtl = lang === 'ar';
   const stateRecord = state as Row;
   const merchantRows = merchants as Row[];
@@ -189,11 +197,11 @@ export function MerchantAdminPanel({state,merchants,lang,onRefresh}:MerchantAdmi
       appCommissionDue:sumField(ledger,'platformCommissionOutstanding'),
       merchantObligation:sumField(ledger,'merchantObligationAmount'),
       merchantObligationDue:sumField(ledger,'outstandingAmount'),
-      topupAvailable:merchantRows.filter(merchant=>merchantIds.has(text(merchant.id))).reduce((sum,merchant)=>sum+Number(value(merchant,'topupBalance')??0),0),
-      qrProceeds:merchantRows.filter(merchant=>merchantIds.has(text(merchant.id))).reduce((sum,merchant)=>sum+Number(value(merchant,'payoutBalance')??0),0),
+       walletBalance:merchantRows.filter(merchant=>merchantIds.has(text(merchant.id))).reduce((sum,merchant)=>sum+Number(value(merchant,'walletBalance')??(Number(value(merchant,'topupBalance')??0)+Number(value(merchant,'payoutBalance')??0))),0),
       withdrawalAvailable:merchantRows.filter(merchant=>merchantIds.has(text(merchant.id))).reduce((sum,merchant)=>{
         const due=ledger.filter(entry=>text(entry.merchantId)===text(merchant.id)).reduce((subtotal,entry)=>subtotal+Number(value(entry,'outstandingAmount')??0),0);
-        return sum+Math.max(0,Number(value(merchant,'payoutBalance')??0)-due);
+         const walletBalance=Number(value(merchant,'walletBalance')??(Number(value(merchant,'topupBalance')??0)+Number(value(merchant,'payoutBalance')??0)));
+         return sum+Math.max(0,walletBalance-due-Number(value(merchant,'payoutDebt')??0));
       },0),
       topupSettled:sumField(settlements,'amount'),
       withdrawalsReserved:merchantRows.filter(merchant=>merchantIds.has(text(merchant.id))).reduce((sum,merchant)=>sum+Number(value(merchant,'reservedWithdrawalBalance')??0),0),
@@ -352,8 +360,7 @@ export function MerchantAdminPanel({state,merchants,lang,onRefresh}:MerchantAdmi
                 <div><span>{t.merchantObligation}</span><b>{formatCurrency(summary.merchantObligation,summary.currency)}</b></div>
                 <div><span>{t.outstanding} · {t.merchantObligation}</span><b>{formatCurrency(summary.merchantObligationDue,summary.currency)}</b></div>
                 <div><span>{t.fundedSettlement}</span><b>{formatCurrency(summary.topupSettled,summary.currency)}</b></div>
-                <div><span>{t.topupAvailable}</span><b>{formatCurrency(summary.topupAvailable,summary.currency)}</b></div>
-                <div><span>{t.qrProceeds}</span><b>{formatCurrency(summary.qrProceeds,summary.currency)}</b></div>
+                <div><span>{t.walletBalance}</span><b>{formatCurrency(summary.walletBalance,summary.currency)}</b></div>
                 <div><span>{t.withdrawalAvailable}</span><b>{formatCurrency(summary.withdrawalAvailable,summary.currency)}</b></div>
                 <div><span>{t.withdrawalsReserved}</span><b>{formatCurrency(summary.withdrawalsReserved,summary.currency)}</b></div>
                 <div><span>{t.withdrawalsPaid}</span><b>{formatCurrency(summary.withdrawalsPaid,summary.currency)}</b></div>

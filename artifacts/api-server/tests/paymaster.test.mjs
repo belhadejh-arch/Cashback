@@ -128,17 +128,18 @@ test("payment verification reads provider state and retains server-verified fiel
   }
 });
 
-test("a settled LYD payment credits a Libyan merchant once and records the provider reference", () => {
+test("a settled LYD payment credits a Libyan merchant's unified wallet once", () => {
   const state = newState();
   assert.equal(applyPayMasterVerification(state, { orderId: order.id, merchantId: order.merchantId, payment: settledPayment }).credited, true);
-  assert.equal(state.merchants[0].topupBalance, 19.5);
-  assert.equal(state.merchants[0].payoutBalance, 55);
+  assert.equal(state.merchants[0].walletBalance, 74.5);
+  assert.equal(state.merchants[0].topupBalance, 0);
+  assert.equal(state.merchants[0].payoutBalance, 0);
   assert.equal(state.merchantTopups[0].status, "paid");
   assert.ok(state.merchantTopups[0].paidAt);
   for (let i = 0; i < 5; i++) {
     assert.equal(applyPayMasterVerification(state, { orderId: order.id, merchantId: order.merchantId, payment: settledPayment }).credited, false);
   }
-  assert.equal(state.merchants[0].topupBalance, 19.5);
+  assert.equal(state.merchants[0].walletBalance, 74.5);
   assert.equal(state.audit.filter((item) => item.action === "merchant_topup_paymaster_paid").length, 1);
 });
 

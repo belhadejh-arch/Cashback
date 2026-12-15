@@ -13,7 +13,7 @@ const { buildMerchantWalletLedgers } = await import(
   `data:text/javascript;base64,${Buffer.from(result.outputFiles[0].text).toString("base64")}`,
 );
 
-test("wallet ledgers keep confirmed top-ups and QR receipts separate", () => {
+test("merchant wallet combines top-ups, QR receipts, settlements, and withdrawals", () => {
   const ledgers = buildMerchantWalletLedgers({
     merchantId: "merchant-a",
     topups: [
@@ -23,6 +23,7 @@ test("wallet ledgers keep confirmed top-ups and QR receipts separate", () => {
     ],
     commissionSettlements: [
       { id: "settlement-1", merchantId: "merchant-a", source: "merchant_topup_balance", amount: 100, at: 3000 },
+      { id: "wallet-settlement", merchantId: "merchant-a", source: "merchant_wallet", amount: 25, at: 3500 },
       { id: "other-settlement", merchantId: "merchant-b", source: "merchant_topup_balance", amount: 900, at: 3000 },
     ],
     qrPayments: [
@@ -36,17 +37,14 @@ test("wallet ledgers keep confirmed top-ups and QR receipts separate", () => {
     ],
   });
 
-  assert.equal(ledgers.funded.filter((entry) => entry.direction === "credit").reduce((sum, entry) => sum + entry.amount, 0), 1000);
-  assert.equal(ledgers.funded.filter((entry) => entry.direction === "debit").reduce((sum, entry) => sum + entry.amount, 0), 100);
-  assert.equal(ledgers.funded.some((entry) => entry.direction === "pending"), true);
-  assert.equal(ledgers.received.filter((entry) => entry.kind === "qr_payment").reduce((sum, entry) => sum + entry.amount, 0), 270);
-  assert.equal(ledgers.received.filter((entry) => entry.direction === "credit").reduce((sum, entry) => sum + entry.amount, 0), 280);
-  assert.equal(ledgers.received.filter((entry) => entry.direction === "debit").reduce((sum, entry) => sum + entry.amount, 0), 80);
-  assert.equal(ledgers.received.filter((entry) => entry.kind === "withdrawal_refund").reduce((sum, entry) => sum + entry.amount, 0), 10);
-  assert.equal(ledgers.funded.some((entry) => entry.reference === "other-merchant"), false);
-  assert.equal(ledgers.received.some((entry) => entry.reference === "other-qr"), false);
-  assert.equal(ledgers.funded.every((entry) => entry.wallet === "funded"), true);
-  assert.equal(ledgers.received.every((entry) => entry.wallet === "received"), true);
+  assert.equal(ledgers.entries.filter((entry) => entry.direction === "credit").reduce((sum, entry) => sum + entry.amount, 0), 1280);
+  assert.equal(ledgers.entries.filter((entry) => entry.direction === "debit").reduce((sum, entry) => sum + entry.amount, 0), 205);
+  assert.equal(ledgers.entries.some((entry) => entry.direction === "pending"), true);
+  assert.equal(ledgers.entries.filter((entry) => entry.kind === "qr_payment").reduce((sum, entry) => sum + entry.amount, 0), 270);
+  assert.equal(ledgers.entries.filter((entry) => entry.kind === "withdrawal_refund").reduce((sum, entry) => sum + entry.amount, 0), 10);
+  assert.equal(ledgers.entries.some((entry) => entry.reference === "other-merchant"), false);
+  assert.equal(ledgers.entries.some((entry) => entry.reference === "other-qr"), false);
+  assert.equal(ledgers.entries.every((entry) => entry.wallet === "merchant"), true);
 });
 
 test("reversals and rejected top-ups remain visible without becoming positive wallet credits", () => {
@@ -55,8 +53,8 @@ test("reversals and rejected top-ups remain visible without becoming positive wa
     topups: [{ id: "rejected", merchantId: "merchant-a", amount: 1000, status: "rejected" }],
     qrPayments: [{ id: "reversed", mid: "merchant-a", amount: 75, status: "reversed", at: 1000, reversedAt: 2000 }],
   });
-  assert.equal(ledgers.funded[0].direction, "void");
-  assert.equal(ledgers.funded.filter((entry) => entry.direction === "credit").length, 0);
-  assert.deepEqual(ledgers.received.map((entry) => entry.direction), ["debit", "credit"]);
-  assert.equal(ledgers.received.reduce((sum, entry) => sum + (entry.direction === "credit" ? entry.amount : -entry.amount), 0), 0);
+  assert.equal(ledgers.entries.find((entry) => entry.kind === "topup").direction, "void");
+  assert.equal(ledgers.entries.filter((entry) => entry.kind === "topup" && entry.direction === "credit").length, 0);
+  assert.deepEqual(ledgers.entries.filter((entry) => entry.kind.startsWith("qr_") || entry.kind === "qr_payment").map((entry) => entry.direction), ["debit", "credit"]);
+  assert.equal(ledgers.entries.filter((entry) => entry.kind.startsWith("qr_") || entry.kind === "qr_payment").reduce((sum, entry) => sum + (entry.direction === "credit" ? entry.amount : -entry.amount), 0), 0);
 });

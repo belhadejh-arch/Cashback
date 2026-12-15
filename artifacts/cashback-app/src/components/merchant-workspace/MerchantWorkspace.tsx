@@ -45,9 +45,9 @@ const words: Record<Lang, Copy> = {
     withdrawals:'Withdrawals', transfers:'Transfers', reports:'Reports', notifications:'Notifications',
     settings:'Settings', signOut:'Sign out', workspace:'MERCHANT WORKSPACE', welcome:'Your shop, at a glance',
     overviewHint:'A clear view of today’s business.', sales:'Approved invoice sales', approvedInvoices:'Approved invoices',
-    cashbackAwarded:'Cashback awarded', qrSpent:'QR cashback spent', payoutBalance:'QR proceeds balance', withdrawableBalance:'Available to withdraw', commissionDue:'Merchant obligations due', platformCommissionDue:'Platform commission due',
-    funded:'Funded balance', qrBalance:'QR proceeds balance', topupFunded:'Funded top-ups', withdrawalsPaid:'Paid withdrawals', reservedWithdrawals:'Withdrawals in settlement',
-    walletReceived:'Customer cashback received', walletFunded:'Merchant top-up balance', currentBalance:'Current balance', walletTotalReceived:'Total QR payments received', walletTotalFunded:'Total confirmed top-ups', walletMovement:'Movement', walletCredit:'Credit', walletDebit:'Debit', walletPending:'Pending', walletNoTransactions:'No transactions recorded yet.', walletQrCredit:'Customer QR payment', walletQrReversal:'QR payment reversal', walletWithdrawalReserved:'Withdrawal reserved', walletWithdrawalRefund:'Rejected withdrawal returned', walletTopup:'Confirmed top-up', walletCommissionSettlement:'Commission paid from funded balance',
+    cashbackAwarded:'Cashback awarded', qrSpent:'QR cashback spent', payoutBalance:'Merchant wallet balance', withdrawableBalance:'Available to withdraw', commissionDue:'Merchant obligations due', platformCommissionDue:'Platform commission due',
+    funded:'Confirmed top-ups', qrBalance:'QR payments received', topupFunded:'Funded top-ups', withdrawalsPaid:'Paid withdrawals', reservedWithdrawals:'Withdrawals in settlement',
+    walletReceived:'Merchant wallet', walletFunded:'Merchant wallet', currentBalance:'Current balance', walletTotalReceived:'Total QR payments received', walletTotalFunded:'Total confirmed top-ups', walletMovement:'Movement', walletCredit:'Credit', walletDebit:'Debit', walletPending:'Pending', walletNoTransactions:'No transactions recorded yet.', walletQrCredit:'Customer QR payment', walletQrReversal:'QR payment reversal', walletWithdrawalReserved:'Withdrawal reserved', walletWithdrawalRefund:'Rejected withdrawal returned', walletTopup:'Confirmed top-up', walletCommissionSettlement:'Commission paid from merchant wallet',
     commissionLedger:'Commission ledger',commissionLedgerHint:'Each invoice records the customer reward and platform fee once. Total obligation is their sum.',commissionTotal:'Total obligation',commissionSettled:'Settled',commissionOutstanding:'Outstanding',platformFee:'Platform fee',netSale:'Net sale',invoiceAmount:'Invoice amount',fundedSettlement:'Applied to obligations',cashbackRate:'Reward rate',platformCommissionRate:'Platform commission rate',
     uniqueCustomers:'Unique customers', recentActivity:'Recent activity', viewAll:'View all', noActivity:'No activity to show yet',
     noActivityHint:'Approved sales and customer payments will appear here.', amount:'Amount', date:'Date', status:'Status',
@@ -67,8 +67,8 @@ const words: Record<Lang, Copy> = {
     earnedHint:'Cashback credited through approved invoices. Rewards remain scoped to your shop.',
     customerHint:'Each customer’s reward balance belongs to this shop only.', customerBalance:'Shop reward balance',
     visits:'Transactions', lastPurchase:'Last transaction', noCustomers:'No customers yet.',
-    payoutHint:'Two separate balances, two separate purposes.', requestWithdrawal:'Request withdrawal',
-    topupBalanceHint:'Top-up funds are separate from QR payments.', requestTopup:'Submit top-up request',
+    payoutHint:'QR proceeds and confirmed top-ups share one merchant wallet.', requestWithdrawal:'Request withdrawal',
+    topupBalanceHint:'Confirmed top-ups are added to the same wallet as QR proceeds.', requestTopup:'Submit top-up request',
     amountLabel:'Amount', paymentMethod:'Payment method', proof:'Payment proof',proofHint:'Upload a clear image of the transfer receipt.',transferReceipt:'Transfer receipt',
     libyaPaymentInstruction:'Copy the account number, open your payment wallet, and transfer funds from your bank account to your CASH BACK wallet.',
     accountDetails:'Receiving account details', submit:'Submit request', noMethods:'No active payment methods are available.',
@@ -105,9 +105,9 @@ const words: Record<Lang, Copy> = {
     withdrawals:'Retraits', transfers:'Virements', reports:'Rapports', notifications:'Notifications',
     settings:'Paramètres', signOut:'Se déconnecter', workspace:'ESPACE COMMERÇANT', welcome:'Votre commerce en un coup d’œil',
     overviewHint:'Une vue claire de votre activité.', sales:'Ventes des factures approuvées', approvedInvoices:'Factures approuvées',
-    cashbackAwarded:'Cashback accordé', qrSpent:'Cashback dépensé par QR', payoutBalance:'Solde des recettes QR', withdrawableBalance:'Montant retirable', commissionDue:'Obligations dues', platformCommissionDue:'Commission de la plateforme due',
-    funded:'Solde alimenté', qrBalance:'Solde des recettes QR', topupFunded:'Rechargements financés', withdrawalsPaid:'Retraits payés', reservedWithdrawals:'Retraits en règlement',
-    walletReceived:'Cashback reçu des clients', walletFunded:'Solde alimenté par le commerçant', currentBalance:'Solde actuel', walletTotalReceived:'Total des paiements QR reçus', walletTotalFunded:'Total des rechargements confirmés', walletMovement:'Mouvement', walletCredit:'Crédit', walletDebit:'Débit', walletPending:'En attente', walletNoTransactions:'Aucune opération enregistrée.', walletQrCredit:'Paiement QR d’un client', walletQrReversal:'Annulation de paiement QR', walletWithdrawalReserved:'Retrait réservé', walletWithdrawalRefund:'Retrait refusé et remboursé', walletTopup:'Rechargement confirmé', walletCommissionSettlement:'Commission payée depuis le solde alimenté',
+    cashbackAwarded:'Cashback accordé', qrSpent:'Cashback dépensé par QR', payoutBalance:'Solde du portefeuille commerçant', withdrawableBalance:'Montant retirable', commissionDue:'Obligations dues', platformCommissionDue:'Commission de la plateforme due',
+    funded:'Rechargements confirmés', qrBalance:'Paiements QR reçus', topupFunded:'Rechargements financés', withdrawalsPaid:'Retraits payés', reservedWithdrawals:'Retraits en règlement',
+    walletReceived:'Portefeuille commerçant', walletFunded:'Portefeuille commerçant', currentBalance:'Solde actuel', walletTotalReceived:'Total des paiements QR reçus', walletTotalFunded:'Total des rechargements confirmés', walletMovement:'Mouvement', walletCredit:'Crédit', walletDebit:'Débit', walletPending:'En attente', walletNoTransactions:'Aucune opération enregistrée.', walletQrCredit:'Paiement QR d’un client', walletQrReversal:'Annulation de paiement QR', walletWithdrawalReserved:'Retrait réservé', walletWithdrawalRefund:'Retrait refusé et remboursé', walletTopup:'Rechargement confirmé', walletCommissionSettlement:'Commission payée depuis le portefeuille commerçant',
     commissionLedger:'Registre des commissions',commissionLedgerHint:'Chaque facture enregistre une seule fois la récompense et la commission. L’obligation totale est leur somme.',commissionTotal:'Obligation totale',commissionSettled:'Réglé',commissionOutstanding:'Restant dû',platformFee:'Commission plateforme',netSale:'Vente nette',invoiceAmount:'Montant de la facture',fundedSettlement:'Affecté aux obligations',cashbackRate:'Taux de récompense',platformCommissionRate:'Taux de commission',
     uniqueCustomers:'Clients uniques', recentActivity:'Activité récente', viewAll:'Tout voir', noActivity:'Aucune activité pour le moment',
     noActivityHint:'Les ventes validées et paiements apparaîtront ici.', amount:'Montant', date:'Date', status:'Statut',
@@ -127,8 +127,8 @@ const words: Record<Lang, Copy> = {
     earnedHint:'Cashback crédité via les factures approuvées. Les récompenses restent liées au commerce.',
     customerHint:'Le solde de chaque client appartient uniquement à ce commerce.', customerBalance:'Solde de récompenses',
     visits:'Transactions', lastPurchase:'Dernière opération', noCustomers:'Aucun client pour le moment.',
-    payoutHint:'Deux soldes distincts, deux usages différents.', requestWithdrawal:'Demander un retrait',
-    topupBalanceHint:'Les fonds alimentés sont séparés des paiements QR.', requestTopup:'Demander un rechargement',
+    payoutHint:'Les recettes QR et les rechargements confirmés alimentent le même portefeuille.', requestWithdrawal:'Demander un retrait',
+    topupBalanceHint:'Les rechargements confirmés s’ajoutent au portefeuille qui reçoit les recettes QR.', requestTopup:'Demander un rechargement',
     amountLabel:'Montant', paymentMethod:'Mode de paiement', proof:'Justificatif',proofHint:'Ajoutez une image lisible du reçu de transfert.',transferReceipt:'Justificatif de virement',
     libyaPaymentInstruction:'Copiez le numéro de compte, ouvrez votre portefeuille de paiement et transférez les fonds de votre compte bancaire vers votre portefeuille CASH BACK.',
     accountDetails:'Coordonnées de réception', submit:'Envoyer la demande', noMethods:'Aucun moyen de paiement actif.',
@@ -165,9 +165,9 @@ const words: Record<Lang, Copy> = {
     withdrawals:'طلبات السحب', transfers:'التحويلات', reports:'التقارير', notifications:'الإشعارات',
     settings:'الإعدادات', signOut:'تسجيل الخروج', workspace:'مساحة التاجر', welcome:'متجرك في لمحة',
     overviewHint:'صورة واضحة عن نشاطك اليومي.', sales:'مبيعات الفواتير المقبولة', approvedInvoices:'الفواتير المقبولة',
-    cashbackAwarded:'المكافآت الممنوحة', qrSpent:'المكافآت المصروفة عبر QR', payoutBalance:'رصيد عائدات QR', withdrawableBalance:'الرصيد المتاح للسحب', commissionDue:'التزامات التاجر المستحقة', platformCommissionDue:'عمولة التطبيق المستحقة',
-    funded:'الرصيد الممول', qrBalance:'رصيد عائدات QR', topupFunded:'التمويل المقبول', withdrawalsPaid:'السحوبات المدفوعة', reservedWithdrawals:'السحوبات قيد التسوية',
-    walletReceived:'محفظة الكاش باك المستلم', walletFunded:'محفظة رصيد التاجر المشحون', currentBalance:'الرصيد الحالي', walletTotalReceived:'إجمالي مدفوعات QR المستلمة', walletTotalFunded:'إجمالي الشحنات المؤكدة', walletMovement:'الحركة', walletCredit:'إضافة', walletDebit:'خصم', walletPending:'قيد الانتظار', walletNoTransactions:'لا توجد معاملات مسجلة بعد.', walletQrCredit:'دفعة QR من زبون', walletQrReversal:'عكس دفعة QR', walletWithdrawalReserved:'مبلغ محجوز للسحب', walletWithdrawalRefund:'إرجاع سحب مرفوض', walletTopup:'شحن مؤكد', walletCommissionSettlement:'عمولة مسددة من الرصيد المشحون',
+    cashbackAwarded:'المكافآت الممنوحة', qrSpent:'المكافآت المصروفة عبر QR', payoutBalance:'رصيد محفظة التاجر', withdrawableBalance:'الرصيد المتاح للسحب', commissionDue:'التزامات التاجر المستحقة', platformCommissionDue:'عمولة التطبيق المستحقة',
+    funded:'الشحنات المؤكدة', qrBalance:'مدفوعات QR المستلمة', topupFunded:'التمويل المقبول', withdrawalsPaid:'السحوبات المدفوعة', reservedWithdrawals:'السحوبات قيد التسوية',
+    walletReceived:'محفظة التاجر', walletFunded:'محفظة التاجر', currentBalance:'الرصيد الحالي', walletTotalReceived:'إجمالي مدفوعات QR المستلمة', walletTotalFunded:'إجمالي الشحنات المؤكدة', walletMovement:'الحركة', walletCredit:'إضافة', walletDebit:'خصم', walletPending:'قيد الانتظار', walletNoTransactions:'لا توجد معاملات مسجلة بعد.', walletQrCredit:'دفعة QR من زبون', walletQrReversal:'عكس دفعة QR', walletWithdrawalReserved:'مبلغ محجوز للسحب', walletWithdrawalRefund:'إرجاع سحب مرفوض', walletTopup:'شحن مؤكد', walletCommissionSettlement:'عمولة مسددة من محفظة التاجر',
     commissionLedger:'سجل العمولات',commissionLedgerHint:'تُسجل مكافأة الزبون وعمولة التطبيق مرة واحدة لكل فاتورة. إجمالي الالتزام هو مجموعهما.',commissionTotal:'إجمالي الالتزام',commissionSettled:'تمت تسويته',commissionOutstanding:'المتبقي',platformFee:'عمولة التطبيق',netSale:'صافي البيع',invoiceAmount:'قيمة الفاتورة',fundedSettlement:'المبلغ المستخدم لتسوية الالتزامات',cashbackRate:'نسبة المكافأة',platformCommissionRate:'نسبة عمولة التطبيق',
     uniqueCustomers:'الزبائن الفريدون', recentActivity:'النشاط الأخير', viewAll:'عرض الكل', noActivity:'لا يوجد نشاط لعرضه بعد',
     noActivityHint:'ستظهر المبيعات المقبولة ومدفوعات الزبائن هنا.', amount:'المبلغ', date:'التاريخ', status:'الحالة',
@@ -187,8 +187,8 @@ const words: Record<Lang, Copy> = {
     earnedHint:'المكافآت المضافة عبر الفواتير المقبولة. تبقى المكافآت مرتبطة بمتجرك.',
     customerHint:'رصيد كل زبون مخصص لهذا المتجر فقط.', customerBalance:'رصيد مكافآت المتجر',
     visits:'المعاملات', lastPurchase:'آخر معاملة', noCustomers:'لا يوجد زبائن بعد.',
-    payoutHint:'رصيدان منفصلان واستخدامان مختلفان.', requestWithdrawal:'طلب سحب',
-    topupBalanceHint:'الرصيد الممول منفصل عن مدفوعات QR.', requestTopup:'إرسال طلب تمويل',
+    payoutHint:'تُضاف عائدات QR والشحنات المؤكدة إلى محفظة تاجر واحدة.', requestWithdrawal:'طلب سحب',
+    topupBalanceHint:'تُضاف الشحنات المؤكدة إلى المحفظة نفسها التي تستقبل عائدات QR.', requestTopup:'إرسال طلب تمويل',
     amountLabel:'المبلغ', paymentMethod:'طريقة الدفع', proof:'إثبات الدفع',proofHint:'أرفق صورة واضحة لإثبات التحويل.',transferReceipt:'وصل التحويل',
     libyaPaymentInstruction:'انسخ رقم الحساب وتوجّه إلى محفظة الدفع الخاصة بك، ثم حوّل الرصيد من حسابك البنكي إلى محفظتك في كاش باك.',
     accountDetails:'تفاصيل حساب الاستلام', submit:'إرسال الطلب', noMethods:'لا توجد وسائل دفع نشطة.',
@@ -355,10 +355,12 @@ export function MerchantWorkspace(props: MerchantWorkspaceProps) {
     if (first(r,'reversalReason') || ['reversed','reversal','refunded'].includes(status)) return sum;
     return sum + num(first(r, 'amount'));
   }, 0);
-  const payoutBalance = num(shop.payoutBalance);
-  const withdrawableBalance = Math.max(0,payoutBalance-commissionDue);
+  const merchantWalletBalance = shop.walletBalance == null
+    ? num(shop.topupBalance) + num(shop.payoutBalance)
+    : num(shop.walletBalance);
+  const merchantWalletDebt = num(shop.payoutDebt);
+  const withdrawableBalance = Math.max(0,merchantWalletBalance-commissionDue-merchantWalletDebt);
   const reservedWithdrawalBalance = num(shop.reservedWithdrawalBalance);
-  const fundedBalance = num(shop.topupBalance);
   const customerStats = useMemo(() => {
     const map = new Map<string, {row:RecordLike; visits:number; balance:number; last:unknown}>();
     for (const customer of customers) {
@@ -448,15 +450,17 @@ export function MerchantWorkspace(props: MerchantWorkspaceProps) {
     return t.requestError;
   };
   const statusPill = (s: string) => <span className={`mw-status is-${s}`}>{formatStatus(s)}</span>;
-  const walletEntryTitle = (kind: string) => ({
-    qr_payment: t.walletQrCredit,
-    qr_reversal: t.walletQrReversal,
-    withdrawal_reserved: t.walletWithdrawalReserved,
-    withdrawal_paid: t.withdrawalsPaid,
-    withdrawal_refund: t.walletWithdrawalRefund,
-    topup: t.walletTopup,
-    commission_settlement: t.walletCommissionSettlement,
-  }[kind] ?? t.walletMovement);
+  const walletEntryTitle = (kind: string) => kind === 'debt_recovery'
+    ? lang === 'ar' ? 'تسوية دين دفعة معكوسة' : lang === 'fr' ? 'Remboursement d’une annulation' : 'Reversed-payment debt recovery'
+    : ({
+      qr_payment: t.walletQrCredit,
+      qr_reversal: t.walletQrReversal,
+      withdrawal_reserved: t.walletWithdrawalReserved,
+      withdrawal_paid: t.withdrawalsPaid,
+      withdrawal_refund: t.walletWithdrawalRefund,
+      topup: t.walletTopup,
+      commission_settlement: t.walletCommissionSettlement,
+    }[kind] ?? t.walletMovement);
   const walletDirectionTitle = (direction: MerchantWalletEntry['direction']) =>
     direction === 'credit' ? t.walletCredit : direction === 'debit' ? t.walletDebit : direction === 'pending' ? t.walletPending : t.rejected;
   const walletLedgerTable = (entries: MerchantWalletEntry[]) => entries.length ? <div className="mw-table-wrap"><table className="mw-table">
@@ -606,7 +610,7 @@ export function MerchantWorkspace(props: MerchantWorkspaceProps) {
         {kpi(t.invoiceCount,String(claims.length),t.allStatuses,<ReceiptText size={16}/>)}
         {kpi(t.cashbackAwarded,money(cashbacks),t.earnedHint,<Gift size={16}/>)}
         {kpi(t.qrSpent,money(qrNet),t.net,<CircleDollarSign size={16}/>)}
-        {kpi(t.withdrawableBalance,money(withdrawableBalance),`${t.qrBalance}: ${money(payoutBalance)}`,<Wallet size={16}/>)}
+        {kpi(t.withdrawableBalance,money(withdrawableBalance),`${t.wallet}: ${money(merchantWalletBalance)}`,<Wallet size={16}/>)}
         {kpi(t.commissionDue,money(commissionDue),t.commissionOutstanding,<BadgeDollarSign size={16}/>)}
         {kpi(t.platformCommissionDue,money(platformCommissionDue),t.platformFee,<Percent size={16}/>)}
         {kpi(t.topupFunded,money(fundedTopups),t.fundedStatus,<ArrowDownToLine size={16}/>)}
@@ -619,7 +623,7 @@ export function MerchantWorkspace(props: MerchantWorkspaceProps) {
           {recentRows.length ? <div className="mw-ledger">{recentRows.map((r,i)=>{const row=r as RecordLike;const kind=str(row.__kind);const title=kind==='qr'?t.QR:kind==='reward'?t.cashback:kind==='topup'?t.topups:kind==='withdrawal'?t.withdrawals:t.invoice;const customerId=str(first(row,'cid','customerId'));const customer=customerById.get(customerId);const detail=kind==='invoice'?str(first(row,'invoiceNumber'),str(customer?.name,customerId||t.customer)):str(first(row,'reference','transferReference','method','customerName'),kind==='reward'||kind==='qr'?str(customer?.name,t.customer):t.reference);return <div className="mw-row" key={`${kind}-${str(row.id,String(i))}`}><div className="mw-row-main"><i className="mw-row-icon">{kind==='qr'?<CircleDollarSign size={17}/>:kind==='reward'?<Gift size={17}/>:kind==='topup'?<ArrowDownToLine size={17}/>:kind==='withdrawal'?<ArrowUpRight size={17}/>:<ReceiptText size={17}/>}</i><div className="mw-row-copy"><strong>{title} · {detail}</strong><small>{dateOf(row)}</small></div></div><div className="mw-row-value">{money(num(first(row,'amount','cashback')))}<small>{statusPill(statusOf(row))}</small></div></div>})}</div> : <Empty title={t.noActivity} hint={t.noActivityHint}/>}
         </section>
         <div className="mw-grid">
-          <div className="mw-balance-card"><small>{t.wallet}</small><div className="mw-balance-split"><div><span>{t.qrBalance}</span><b>{money(payoutBalance)}</b></div><div><span>{t.funded}</span><b>{money(fundedBalance)}</b></div></div></div>
+          <div className="mw-balance-card"><small>{t.wallet}</small><div className="mw-balance-split"><div><span>{t.currentBalance}</span><b>{money(merchantWalletBalance)}</b></div></div></div>
           <section className="mw-card"><div className="mw-card-head"><div><h2>{t.storeDetails}</h2><p>{countryLabel(shop.country)} · {str(shop.city)}</p></div><Store size={18}/></div><p>{str(first(shop,'description'),t.noStoreInfo)}</p><div className="mw-row"><div className="mw-row-main"><MapPin size={17}/><div className="mw-row-copy"><strong>{str(first(shop,'address'),t.storeLocation)}</strong><small>{str(first(shop,'phone'))}</small></div></div>{str(shop.mapsUrl) && <a href={str(shop.mapsUrl)} target="_blank" rel="noreferrer" className="mw-link-button">{t.openMap}</a>}</div></section>
         </div>
       </div>
@@ -702,22 +706,22 @@ export function MerchantWorkspace(props: MerchantWorkspaceProps) {
     </>;
     if (currentPath === '/merchant/wallet') return <>
       {heading(t.wallet,t.payoutHint)}
-      <div className="mw-grid" style={{gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,460px),1fr))'}}>
-        <section className="mw-card">
-          <div className="mw-card-head"><div><h2>{t.walletReceived}</h2><p>{t.qrHint}</p></div><CircleDollarSign size={18}/></div>
-          <div className="mw-balance-split"><div><span>{t.currentBalance}</span><b>{money(payoutBalance)}</b></div><div><span>{t.walletTotalReceived}</span><b>{money(walletLedgers.received.filter(r=>r.kind==='qr_payment').reduce((sum,r)=>sum+r.amount,0))}</b></div></div>
-          <p>{t.commissionDue}: {money(commissionDue)} · {t.platformCommissionDue}: {money(platformCommissionDue)}</p>
-          <div className="mw-balance-split"><div><span>{t.withdrawableBalance}</span><b>{money(withdrawableBalance)}</b></div><div><span>{t.reservedWithdrawals}</span><b>{money(reservedWithdrawalBalance)}</b></div></div>
+      <section className="mw-card">
+        <div className="mw-card-head"><div><h2>{t.wallet}</h2><p>{t.payoutHint}</p></div><Wallet size={18}/></div>
+        <div className="mw-balance-split">
+          <div><span>{t.currentBalance}</span><b>{money(merchantWalletBalance)}</b></div>
+          <div><span>{t.withdrawableBalance}</span><b>{money(withdrawableBalance)}</b></div>
+          <div><span>{t.walletTotalReceived}</span><b>{money(walletLedgers.entries.filter(r=>r.kind==='qr_payment'&&r.direction==='credit').reduce((sum,r)=>sum+r.amount,0))}</b></div>
+          <div><span>{t.walletTotalFunded}</span><b>{money(walletLedgers.entries.filter(r=>r.kind==='topup'&&r.direction==='credit').reduce((sum,r)=>sum+r.amount,0))}</b></div>
+          <div><span>{t.reservedWithdrawals}</span><b>{money(reservedWithdrawalBalance)}</b></div>
+        </div>
+        <p>{t.commissionDue}: {money(commissionDue)} · {t.platformCommissionDue}: {money(platformCommissionDue)}</p>
+        <div className="mw-card-actions">
           <button className="mw-btn" onClick={()=>onNavigate('/merchant/withdrawals')}>{t.requestWithdrawal}</button>
-          {walletLedgerTable(walletLedgers.received)}
-        </section>
-        <section className="mw-card">
-          <div className="mw-card-head"><div><h2>{t.walletFunded}</h2><p>{t.topupBalanceHint}</p></div><ArrowDownToLine size={18}/></div>
-          <div className="mw-balance-split"><div><span>{t.currentBalance}</span><b>{money(fundedBalance)}</b></div><div><span>{t.walletTotalFunded}</span><b>{money(walletLedgers.funded.filter(r=>r.direction==='credit').reduce((sum,r)=>sum+r.amount,0))}</b></div></div>
           <button className="mw-btn" onClick={()=>onNavigate('/merchant/topups')}>{t.requestTopup}</button>
-          {walletLedgerTable(walletLedgers.funded)}
-        </section>
-      </div>
+        </div>
+        {walletLedgerTable(walletLedgers.entries)}
+      </section>
       <div style={{height:14}}/>
       <section className="mw-card"><div className="mw-card-head"><div><h2>{t.commissionLedger}</h2><p>{t.commissionLedgerHint}</p></div><Percent size={18}/></div>
         {commissionEntries.length?<div className="mw-table-wrap"><table className="mw-table"><thead><tr><th>{t.invoiceAmount}</th><th>{t.cashbackRate}</th><th>{t.platformCommissionRate}</th><th>{t.cashbackAwarded}</th><th>{t.platformFee}</th><th>{t.commissionTotal}</th><th>{t.commissionSettled}</th><th>{t.commissionOutstanding}</th><th>{t.netSale}</th></tr></thead><tbody>{commissionEntries.slice().sort((a,b)=>num(b.createdAt)-num(a.createdAt)).slice(0,50).map((entry,index)=><tr key={str(entry.id,String(index))}><td>{money(num(entry.invoiceAmount))}<small className="mw-table-secondary">{str(first(entry,'invoiceNumber','receiptId'))}</small></td><td>{num(entry.cashbackRate)}%</td><td>{num(entry.platformCommissionRate)}%</td><td>{money(num(entry.cashbackAmount))}</td><td>{money(num(entry.platformCommissionAmount))}</td><td>{money(num(entry.merchantObligationAmount))}</td><td>{money(num(entry.settledAmount))}</td><td>{money(num(entry.outstandingAmount))}</td><td>{money(num(entry.netSaleAmount))}</td></tr>)}</tbody></table></div>:<Empty title={t.noActivity} hint={t.commissionLedgerHint}/>}
@@ -725,7 +729,7 @@ export function MerchantWorkspace(props: MerchantWorkspaceProps) {
     </>;
     if (currentPath === '/merchant/topups') return <>
       {heading(t.topups,t.topupsHint)}
-      {merchantCountry === 'Algeria' && <><NavioTopup lang={lang} balance={fundedBalance} minimum={topupMinimum}
+      {merchantCountry === 'Algeria' && <><NavioTopup lang={lang} balance={merchantWalletBalance} minimum={topupMinimum}
         maximum={topupMaximum} orders={topups} onRefresh={invalidating}/><div style={{height:14}}/></>}
       <section className="mw-card"><div className="mw-card-head"><div><h2>{t.requestTopup}</h2><p>{t.topupBalanceHint}</p></div><ArrowDownToLine size={18}/></div>
         {(

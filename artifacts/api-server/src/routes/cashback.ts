@@ -40,6 +40,8 @@ import {
   emailLookupId,
   getDocument,
   hasCashbackAdminAccount,
+  creditMerchantWallet,
+  debitMerchantWallet,
   settleMerchantCommissionObligations,
   getState,
   hashPassword,
@@ -1877,12 +1879,10 @@ router.post("/cashback/wallet/redemptions", async (req, res) => {
       do {
         reference = `CBP-${randomUUID().replaceAll("-", "").slice(0, 16).toUpperCase()}`;
       } while (state.cbpays.some((entry: any) => entry.reference === reference));
-      const previousDebt = Math.max(0, Number(merchant.payoutDebt ?? 0));
-      const debtSettled = Math.min(previousDebt, amount);
-      merchant.payoutDebt = Math.round((previousDebt - debtSettled) * 100) / 100;
-      merchant.payoutBalance = Math.round(
-        (Number(merchant.payoutBalance ?? 0) + amount - debtSettled) * 100,
-      ) / 100;
+      const walletCredit = creditMerchantWallet(merchant, amount);
+      const settlement = merchant.balanceFrozen === true
+        ? { amount: 0, rewardAmount: 0, platformCommissionAmount: 0 }
+        : settleMerchantCommissionObligations(state, merchant, id);
       const payment = {
         id,
         reference,
@@ -1891,13 +1891,15 @@ router.post("/cashback/wallet/redemptions", async (req, res) => {
         customerUid: profile.uid,
         merchantUid: merchant.profileUid,
         amount,
+        payoutDebtSettled: walletCredit.debtSettled,
+        commissionSettlementAmount: settlement.amount,
         status: "done",
         method: "qr",
         sessionId: paymentSession.id,
         at,
         done: at,
         remainingBalance: Number(customer.cbm[merchant.id] ?? 0),
-        merchantBalance: Number(merchant.payoutBalance ?? 0),
+        merchantBalance: Number(merchant.walletBalance ?? 0),
       };
       state.cbpays.unshift(payment);
       paymentSession.status = "completed";
@@ -1944,7 +1946,7 @@ router.post("/cashback/wallet/redemptions", async (req, res) => {
           amount,
           merchantId: merchant.id,
           remainingBalance: Number(customer.cbm[merchant.id] ?? 0),
-          merchantBalance: Number(merchant.payoutBalance ?? 0),
+          merchantBalance: Number(merchant.walletBalance ?? 0),
           at,
         },
       };
@@ -2068,13 +2070,9 @@ router.post("/cashback/wallet/payments/:id/reversal", async (req, res) => {
       customer.cbm[merchant.id] = Math.round(
         (Number(customer.cbm[merchant.id] ?? 0) + amount) * 100,
       ) / 100;
-      const available = Math.max(0, Number(merchant.payoutBalance ?? 0));
-      const recovered = Math.min(available, amount);
-      const debtAdded = Math.round((amount - recovered) * 100) / 100;
-      merchant.payoutBalance = Math.round((available - recovered) * 100) / 100;
-      merchant.payoutDebt = Math.round(
-        (Number(merchant.payoutDebt ?? 0) + debtAdded) * 100,
-      ) / 100;
+      const reversal = debitMerchantWallet(merchant, amount, true);
+      const recovered = reversal.debited;
+      const debtAdded = reversal.debtAdded;
       payment.status = "reversed";
       payment.reversedAt = Date.now();
       payment.reversedBy = profile.uid;

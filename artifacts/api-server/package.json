@@ -11,7 +11,7 @@
     "test:netlify": "pnpm run build:netlify && node --test --test-force-exit tests/netlify-runtime.test.mjs",
     "test:oneclick": "node --test tests/oneclick.test.mjs",
     "test:invoice-deduplication": "node --test tests/invoice-deduplication.test.mjs tests/cashback-invoice-sync.test.mjs",
-    "test:merchant-wallet-ledger": "node --test tests/merchant-wallet-ledger.test.mjs",
+    "test:merchant-wallet-ledger": "node --test tests/merchant-wallet-ledger.test.mjs tests/merchant-wallet-balance.test.mjs",
     "test:netlify-source-safety": "node --test tests/netlify-source-safety.test.mjs",
     "test:account-database-errors": "node --test tests/account-database-errors.test.mjs",
     "test:paymaster": "node --test tests/paymaster.test.mjs",

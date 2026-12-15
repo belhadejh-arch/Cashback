@@ -254,6 +254,7 @@ export async function syncCashbackRelationalState(client: any, state: Row): Prom
   const merchants = asArray(state.merchants);
   const claims = asArray(state.claims);
   const commissionLedger = asArray(state.merchantCommissionLedger);
+  const commissionSettlements = asArray(state.merchantCommissionSettlements);
   const payments = asArray(state.cbpays);
   const topups = asArray(state.merchantTopups);
   const withdrawals = asArray(state.merchantWithdrawals);
@@ -356,7 +357,7 @@ export async function syncCashbackRelationalState(client: any, state: Row): Prom
       text(merchant.qrValue),
       String(Number(merchant.cashbackRate ?? settings.cashback ?? 4)),
       String(Number(merchant.platformCommissionRate ?? settings.platformCommission ?? 2)),
-      omit(merchant, ["topupBalance", "payoutBalance", "payoutDebt", "reservedWithdrawalBalance"]),
+       omit(merchant, ["walletBalance", "topupBalance", "payoutBalance", "payoutDebt", "reservedWithdrawalBalance"]),
       now,
     ]),
   );
@@ -417,11 +418,11 @@ export async function syncCashbackRelationalState(client: any, state: Row): Prom
   const topupsFor = (merchantId: string) => topups.filter((entry) => entry.merchantId === merchantId);
   const withdrawalsFor = (merchantId: string) => withdrawals.filter((entry) => entry.merchantId === merchantId);
   await upsertMany(client, "wallets",
-    ["merchant_id", "currency", "funded_balance", "payout_balance", "reserved_withdrawal_balance", "commission_due", "updated_at"],
+    ["merchant_id", "currency", "wallet_balance", "funded_balance", "payout_balance", "reserved_withdrawal_balance", "commission_due", "updated_at"],
     ["merchant_id"],
     merchants.map((merchant) => [
       merchant.id, merchant.country === "Libya" ? "LYD" : "DZD",
-      amount(merchant.topupBalance), amount(merchant.payoutBalance),
+      amount(merchant.walletBalance), amount(merchant.walletBalance), 0,
       amount(merchant.reservedWithdrawalBalance),
       amount(commissionLedger.filter((entry) => entry.merchantId === merchant.id)
         .reduce((sum, entry) => sum + Number(entry.outstandingAmount ?? 0), 0)),
@@ -497,31 +498,67 @@ export async function syncCashbackRelationalState(client: any, state: Row): Prom
 
   const walletRows: unknown[][] = [];
   for (const merchant of merchants) {
-    for (const entry of topupsFor(String(merchant.id))) walletRows.push([
-      `topup_${entry.id}`, merchant.id, "topup",
-      entry.status === "approved" ? "in" : entry.status === "rejected" ? "void" : "pending",
-      amount(entry.amount),
-      text(entry.currency) ?? "DZD", text(entry.status) ?? "pending",
-      text(entry.reference), timestamp(entry.createdAt) ?? now, entry,
-    ]);
-    for (const entry of withdrawalsFor(String(merchant.id))) walletRows.push([
-      `withdrawal_${entry.id}`, merchant.id, "withdrawal",
-      entry.status === "paid" ? "out" : entry.status === "rejected" ? "void" : "pending",
-      amount(entry.amount),
-      text(entry.currency) ?? "DZD", text(entry.status) ?? "pending",
-      text(entry.reference), timestamp(entry.createdAt) ?? now, entry,
-    ]);
-    for (const payment of payments.filter((item) => item.mid === merchant.id && ["done", "reversed"].includes(String(item.status)))) walletRows.push([
-      `payment_${payment.id}`, merchant.id, "qr_payment_received",
-      payment.status === "done" ? "in" : "reversed", amount(payment.amount),
-      merchant.country === "Libya" ? "LYD" : "DZD", text(payment.status) ?? "done",
-      text(payment.reference), timestamp(payment.at ?? payment.done) ?? now, payment,
-    ]);
-    for (const payment of payments.filter((item) => item.mid === merchant.id && item.status === "reversed")) walletRows.push([
-      `payment_reversal_${payment.id}`, merchant.id, "qr_payment_reversal", "out",
-      amount(payment.amount), merchant.country === "Libya" ? "LYD" : "DZD", "done",
-      text(payment.reference), timestamp(payment.reversedAt) ?? now,
-      { paymentId: payment.id, reason: payment.reversalReason, reversedBy: payment.reversedBy },
+    for (const entry of topupsFor(String(merchant.id))) {
+      const status = String(entry.status ?? "pending").toLowerCase();
+      const confirmed = ["approved", "accepted", "paid", "funded", "done", "completed"].includes(status);
+      walletRows.push([
+        `topup_${entry.id}`, merchant.id, "topup",
+        confirmed ? "in" : ["rejected", "failed", "expired", "cancelled", "canceled"].includes(status) ? "void" : "pending",
+        amount(entry.amount), text(entry.currency) ?? "DZD", status,
+        text(entry.reference ?? entry.paymentRef), timestamp(entry.paidAt ?? entry.createdAt) ?? now, entry,
+      ]);
+      if (amount(entry.payoutDebtSettled) > 0) walletRows.push([
+        `topup_debt_recovery_${entry.id}`, merchant.id, "debt_recovery", "out",
+        amount(entry.payoutDebtSettled), text(entry.currency) ?? "DZD", "settled",
+        text(entry.reference ?? entry.paymentRef), timestamp(entry.paidAt ?? entry.updatedAt) ?? now, entry,
+      ]);
+    }
+    for (const entry of withdrawalsFor(String(merchant.id))) {
+      const status = String(entry.status ?? "pending").toLowerCase();
+      walletRows.push([
+        `withdrawal_${entry.id}`, merchant.id, "withdrawal",
+        status === "rejected" ? "void" : "out", amount(entry.amount),
+        text(entry.currency) ?? (merchant.country === "Libya" ? "LYD" : "DZD"), status,
+        text(entry.reference), timestamp(entry.createdAt) ?? now, entry,
+      ]);
+      if (status === "rejected") walletRows.push([
+        `withdrawal_refund_${entry.id}`, merchant.id, "withdrawal_refund", "in",
+        amount(entry.amount), text(entry.currency) ?? (merchant.country === "Libya" ? "LYD" : "DZD"), "refunded",
+        text(entry.reference), timestamp(entry.updatedAt ?? entry.reviewedAt) ?? now, entry,
+      ]);
+      if (amount(entry.payoutDebtSettled) > 0) walletRows.push([
+        `withdrawal_debt_recovery_${entry.id}`, merchant.id, "debt_recovery", "out",
+        amount(entry.payoutDebtSettled), text(entry.currency) ?? (merchant.country === "Libya" ? "LYD" : "DZD"), "settled",
+        text(entry.reference), timestamp(entry.updatedAt ?? entry.reviewedAt) ?? now, entry,
+      ]);
+    }
+    for (const payment of payments.filter((item) => item.mid === merchant.id && ["done", "reversed"].includes(String(item.status)))) {
+      const currency = merchant.country === "Libya" ? "LYD" : "DZD";
+      walletRows.push([
+        `payment_${payment.id}`, merchant.id, "qr_payment_received", "in", amount(payment.amount),
+        currency, text(payment.status) ?? "done", text(payment.reference),
+        timestamp(payment.at ?? payment.done) ?? now, payment,
+      ]);
+      if (payment.status === "reversed") walletRows.push([
+        `payment_reversal_${payment.id}`, merchant.id, "qr_payment_reversal", "out",
+        amount(payment.amount), currency, "done", text(payment.reference),
+        timestamp(payment.reversedAt) ?? now,
+        { paymentId: payment.id, reason: payment.reversalReason, reversedBy: payment.reversedBy },
+      ]);
+      if (amount(payment.payoutDebtSettled) > 0) walletRows.push([
+        `payment_debt_recovery_${payment.id}`, merchant.id, "debt_recovery", "out",
+        amount(payment.payoutDebtSettled), currency, "settled",
+        text(payment.reference), timestamp(payment.at ?? payment.done) ?? now, payment,
+      ]);
+    }
+    for (const settlement of commissionSettlements.filter((entry) =>
+      entry.merchantId === merchant.id &&
+      ["merchant_topup_balance", "merchant_wallet"].includes(String(entry.source)),
+    )) walletRows.push([
+      `commission_settlement_${settlement.id}`, merchant.id, "commission_settlement", "out",
+      amount(settlement.amount), text(settlement.currency) ?? (merchant.country === "Libya" ? "LYD" : "DZD"),
+      "settled", text(settlement.sourceId ?? settlement.id),
+      timestamp(settlement.at ?? settlement.createdAt) ?? now, settlement,
     ]);
   }
   await upsertMany(client, "wallet_transactions",

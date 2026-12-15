@@ -42,14 +42,15 @@ const apply = (state, payment = confirmed, extra = {}) => applyOneClickVerificat
   topupId: order.id, merchantId: order.merchantId, paymentRef, expectedSandbox: true, payment, ...extra,
 });
 
-test("1,000 DZD confirmed top-up credits once and never changes QR proceeds", () => {
+test("1,000 DZD confirmed top-up credits once into the unified merchant wallet", () => {
   const state = freshState();
   assert.equal(apply(state).credited, true);
-  assert.equal(state.merchants[0].topupBalance, 1025);
-  assert.equal(state.merchants[0].payoutBalance, 90);
+  assert.equal(state.merchants[0].walletBalance, 1115);
+  assert.equal(state.merchants[0].topupBalance, 0);
+  assert.equal(state.merchants[0].payoutBalance, 0);
   assert.equal(state.merchantTopups[0].status, "paid");
   for (let i = 0; i < 10; i++) assert.equal(apply(state).credited, false);
-  assert.equal(state.merchants[0].topupBalance, 1025);
+  assert.equal(state.merchants[0].walletBalance, 1115);
   assert.equal(state.audit.filter(row => row.action === "merchant_topup_oneclick_paid").length, 1);
 });
 for (const status of ["pending", "failed", "expired", "cancelled"]) {
@@ -94,11 +95,11 @@ test("existing reward-first debt settlement is preserved without duplicate settl
     platformCommissionOutstanding: 20, createdAt: 1,
   });
   apply(state);
-  assert.equal(state.merchants[0].topupBalance, 965);
+  assert.equal(state.merchants[0].walletBalance, 1055);
   assert.equal(state.merchantTopups[0].commissionSettlementAmount, 60);
   assert.equal(state.merchantCommissionSettlements.length, 1);
   apply(state);
-  assert.equal(state.merchants[0].topupBalance, 965);
+  assert.equal(state.merchants[0].walletBalance, 1055);
   assert.equal(state.merchantCommissionSettlements.length, 1);
 });
 test("provider adapter uses official authentication, endpoints, amounts and strict status verification", async (t) => {

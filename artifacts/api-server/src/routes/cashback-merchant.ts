@@ -28,6 +28,8 @@ import {
   assertAdminCountry,
   authenticateRequest,
   commit,
+  creditMerchantWallet,
+  debitMerchantWallet,
   decodeCashbackFields,
   documentWrite,
   getMerchantCommissionDue,
@@ -536,14 +538,16 @@ router.post("/cashback/webhook/chargily", async (req, res) => {
 
         const merchant = (state.merchants ?? []).find((entry: any) => entry.id === topup.merchantId);
         if (merchant) {
-          merchant.topupBalance = roundMoney(Number(merchant.topupBalance ?? 0) + Number(topup.amount));
+          const walletCredit = creditMerchantWallet(merchant, Number(topup.amount));
           const settlement = merchant.balanceFrozen === true
             ? { amount: 0, rewardAmount: 0, platformCommissionAmount: 0 }
             : settleMerchantCommissionObligations(state, merchant, topup.id);
+          topup.payoutDebtSettled = walletCredit.debtSettled;
           topup.commissionSettlementAmount = settlement.amount;
           topup.commissionRewardSettled = settlement.rewardAmount;
           topup.commissionPlatformSettled = settlement.platformCommissionAmount;
-          topup.availableFundedBalance = merchant.topupBalance;
+          topup.availableWalletBalance = merchant.walletBalance;
+          topup.availableFundedBalance = merchant.walletBalance;
 
           addCashbackNotification(
             state,
@@ -611,14 +615,16 @@ router.patch("/cashback/admin/topups/:id/decision", async (req, res) => {
       request.reviewedAt = Date.now();
       request.reviewedBy = profile.uid;
       if (parsed.data.approved) {
-        merchant.topupBalance = roundMoney(Number(merchant.topupBalance ?? 0) + Number(request.amount));
+        const walletCredit = creditMerchantWallet(merchant, Number(request.amount));
         const settlement = merchant.balanceFrozen === true
           ? { amount: 0, rewardAmount: 0, platformCommissionAmount: 0 }
           : settleMerchantCommissionObligations(state, merchant, request.id);
+        request.payoutDebtSettled = walletCredit.debtSettled;
         request.commissionSettlementAmount = settlement.amount;
         request.commissionRewardSettled = settlement.rewardAmount;
         request.commissionPlatformSettled = settlement.platformCommissionAmount;
-        request.availableFundedBalance = merchant.topupBalance;
+        request.availableWalletBalance = merchant.walletBalance;
+        request.availableFundedBalance = merchant.walletBalance;
       }
       addCashbackNotification(
         state,
@@ -668,11 +674,14 @@ router.post("/cashback/merchant/withdrawals", async (req, res) => {
       if (!merchant || merchant.status !== "active") throw new CashbackError(403, "MERCHANT_NOT_ACTIVE");
       if (merchant.balanceFrozen === true) throw new CashbackError(403, "MERCHANT_BALANCE_FROZEN");
       const commissionDue = getMerchantCommissionDue(state, merchant.id);
-      const withdrawable = roundMoney(Math.max(0, Number(merchant.payoutBalance ?? 0) - commissionDue));
+      const withdrawable = roundMoney(Math.max(
+        0,
+        Number(merchant.walletBalance ?? 0) - commissionDue - Number(merchant.payoutDebt ?? 0),
+      ));
       if (amount > withdrawable) {
         throw new CashbackError(400, "WITHDRAWAL_EXCEEDS_AVAILABLE");
       }
-      merchant.payoutBalance = roundMoney(Number(merchant.payoutBalance ?? 0) - amount);
+      debitMerchantWallet(merchant, amount);
       merchant.reservedWithdrawalBalance = roundMoney(Number(merchant.reservedWithdrawalBalance ?? 0) + amount);
       state.merchantWithdrawals ??= [];
       const request = {
@@ -769,7 +778,12 @@ router.patch("/cashback/admin/withdrawals/:id/update", async (req, res) => {
         merchant.reservedWithdrawalBalance = roundMoney(
           Math.max(0, Number(merchant.reservedWithdrawalBalance ?? 0) - Number(request.amount)),
         );
-        merchant.payoutBalance = roundMoney(Number(merchant.payoutBalance ?? 0) + Number(request.amount));
+        const walletCredit = creditMerchantWallet(merchant, Number(request.amount));
+        request.payoutDebtSettled = walletCredit.debtSettled;
+        const settlement = merchant.balanceFrozen === true
+          ? { amount: 0, rewardAmount: 0, platformCommissionAmount: 0 }
+          : settleMerchantCommissionObligations(state, merchant, request.id);
+        request.commissionSettlementAmount = settlement.amount;
       }
       if (parsed.data.status === "paid") {
         merchant.reservedWithdrawalBalance = roundMoney(
