@@ -6,6 +6,7 @@ import {
 } from "node:crypto";
 import type { Request } from "express";
 import { pool } from "@workspace/db";
+import { canReviewCashbackInvoices } from "./country-admin-access";
 import {
   syncCashbackInvoiceRecords,
   syncCashbackRelationalState,
@@ -565,7 +566,7 @@ export async function verifyNeonConnection(): Promise<void> {
 }
 
 export function requireAdmin(profile: CashbackProfile): void {
-  if (profile.role !== "admin" && profile.role !== "country_admin") {
+  if (!canReviewCashbackInvoices(profile.role)) {
     throw new CashbackError(403, "ADMIN_REQUIRED");
   }
 }
@@ -593,7 +594,7 @@ export function adminAuditFields(profile: CashbackProfile): Record<string, strin
 }
 
 export function isAdminProfile(profile: CashbackProfile): boolean {
-  return profile.role === "admin" || profile.role === "country_admin";
+  return canReviewCashbackInvoices(profile.role);
 }
 
 export function unauthorizedRole(profile: CashbackProfile, role: CashbackRole): void {

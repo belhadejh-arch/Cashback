@@ -13,6 +13,13 @@ const access = await import(
   `data:text/javascript;base64,${Buffer.from(result.outputFiles[0].text).toString("base64")}`,
 );
 
+test("only super admins and country admins can decide customer invoices", () => {
+  assert.equal(access.canReviewCashbackInvoices("admin"), true);
+  assert.equal(access.canReviewCashbackInvoices("country_admin"), true);
+  assert.equal(access.canReviewCashbackInvoices("merchant"), false);
+  assert.equal(access.canReviewCashbackInvoices("customer"), false);
+});
+
 const fixture = {
   settings: { cashback: 4, platformCommission: 2, claimHours: 72, secret: "never-project" },
   merchants: [

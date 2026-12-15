@@ -1487,15 +1487,10 @@ function getParamId(req: any): string {
 router.patch("/cashback/receipts/:id/decision", async (req, res) => {
   const profile = (req as unknown as AuthenticatedRequest).cashbackProfile;
   try {
-    if (profile.role !== "admin" && profile.role !== "country_admin" && profile.role !== "merchant") {
-      throw new CashbackError(403, "NO_PERMISSION");
-    }
+    requireAdmin(profile);
     const id = getParamId(req);
     const parsed = DecideCashbackReceiptBody.safeParse(req.body);
     if (!parsed.success) throw new CashbackError(400, "INVALID_REQUEST");
-    if (profile.role === "merchant" && parsed.data.approvedAmount !== undefined) {
-      throw new CashbackError(403, "MERCHANT_CANNOT_CHANGE_INVOICE_AMOUNT");
-    }
     const decisionReason = fieldString(parsed.data.reason ?? "");
     if (!parsed.data.approved && decisionReason.length < 3) {
       throw new CashbackError(400, "REJECTION_REASON_REQUIRED");
@@ -1504,18 +1499,12 @@ router.patch("/cashback/receipts/:id/decision", async (req, res) => {
       const claim = (state.claims ?? []).find((entry: any) => entry.id === id);
       if (!claim) throw new CashbackError(404, "RECEIPT_NOT_FOUND");
       if (claim.status !== "pending") throw new CashbackError(409, "RECEIPT_ALREADY_REVIEWED");
-      if (profile.role === "merchant" && claim.mid !== profile.eid) {
-        throw new CashbackError(403, "INVOICE_NOT_OWNED_BY_MERCHANT");
-      }
       const merchant = (state.merchants ?? []).find((entry: any) => entry.id === claim.mid);
       const customer = (state.customers ?? []).find((entry: any) => entry.id === claim.cid);
       if (!merchant || !customer) throw new CashbackError(409, "RECEIPT_PROFILE_MISSING");
       if (profile.role === "country_admin") assertAdminCountry(profile, merchant.country);
       if (parsed.data.approved && merchant.balanceFrozen === true) {
         throw new CashbackError(409, "MERCHANT_BALANCE_FROZEN");
-      }
-      if (profile.role === "merchant" && merchant.status !== "active") {
-        throw new CashbackError(403, "MERCHANT_NOT_ACTIVE");
       }
       if (parsed.data.approved) {
         const submittedAmount = Number(claim.submittedAmount ?? claim.amount);

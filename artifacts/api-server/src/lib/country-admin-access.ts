@@ -5,6 +5,10 @@ export type CountryAdminProfile = {
   country?: "Algeria" | "Libya";
 };
 
+export function canReviewCashbackInvoices(role: unknown): boolean {
+  return role === "admin" || role === "country_admin";
+}
+
 export function normalizeAdminCountry(value: unknown): "Algeria" | "Libya" | null {
   const country = String(value ?? "").trim().toLowerCase();
   if (["algeria", "algérie", "dz", "الجزائر"].includes(country)) return "Algeria";
