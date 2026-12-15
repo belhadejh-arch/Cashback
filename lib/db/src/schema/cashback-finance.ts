@@ -15,7 +15,6 @@ export const cashbackAccounts = pgTable("cashback_accounts", {
 export const cashbackWallets = pgTable("wallets", {
   merchantId: text("merchant_id").primaryKey().references(() => cashbackMerchants.id, { onDelete: "restrict" }),
   currency: text("currency").notNull(),
-  walletBalance: numeric("wallet_balance", { precision: 14, scale: 2 }).notNull().default("0"),
   fundedBalance: numeric("funded_balance", { precision: 14, scale: 2 }).notNull().default("0"),
   payoutBalance: numeric("payout_balance", { precision: 14, scale: 2 }).notNull().default("0"),
   reservedWithdrawalBalance: numeric("reserved_withdrawal_balance", { precision: 14, scale: 2 }).notNull().default("0"),

@@ -418,11 +418,11 @@ export async function syncCashbackRelationalState(client: any, state: Row): Prom
   const topupsFor = (merchantId: string) => topups.filter((entry) => entry.merchantId === merchantId);
   const withdrawalsFor = (merchantId: string) => withdrawals.filter((entry) => entry.merchantId === merchantId);
   await upsertMany(client, "wallets",
-    ["merchant_id", "currency", "wallet_balance", "funded_balance", "payout_balance", "reserved_withdrawal_balance", "commission_due", "updated_at"],
+    ["merchant_id", "currency", "funded_balance", "payout_balance", "reserved_withdrawal_balance", "commission_due", "updated_at"],
     ["merchant_id"],
     merchants.map((merchant) => [
       merchant.id, merchant.country === "Libya" ? "LYD" : "DZD",
-      amount(merchant.walletBalance), amount(merchant.walletBalance), 0,
+      amount(merchant.walletBalance), 0,
       amount(merchant.reservedWithdrawalBalance),
       amount(commissionLedger.filter((entry) => entry.merchantId === merchant.id)
         .reduce((sum, entry) => sum + Number(entry.outstandingAmount ?? 0), 0)),
@@ -507,7 +507,7 @@ export async function syncCashbackRelationalState(client: any, state: Row): Prom
         amount(entry.amount), text(entry.currency) ?? "DZD", status,
         text(entry.reference ?? entry.paymentRef), timestamp(entry.paidAt ?? entry.createdAt) ?? now, entry,
       ]);
-      if (amount(entry.payoutDebtSettled) > 0) walletRows.push([
+      if (Number(entry.payoutDebtSettled ?? 0) > 0) walletRows.push([
         `topup_debt_recovery_${entry.id}`, merchant.id, "debt_recovery", "out",
         amount(entry.payoutDebtSettled), text(entry.currency) ?? "DZD", "settled",
         text(entry.reference ?? entry.paymentRef), timestamp(entry.paidAt ?? entry.updatedAt) ?? now, entry,
@@ -526,7 +526,7 @@ export async function syncCashbackRelationalState(client: any, state: Row): Prom
         amount(entry.amount), text(entry.currency) ?? (merchant.country === "Libya" ? "LYD" : "DZD"), "refunded",
         text(entry.reference), timestamp(entry.updatedAt ?? entry.reviewedAt) ?? now, entry,
       ]);
-      if (amount(entry.payoutDebtSettled) > 0) walletRows.push([
+      if (Number(entry.payoutDebtSettled ?? 0) > 0) walletRows.push([
         `withdrawal_debt_recovery_${entry.id}`, merchant.id, "debt_recovery", "out",
         amount(entry.payoutDebtSettled), text(entry.currency) ?? (merchant.country === "Libya" ? "LYD" : "DZD"), "settled",
         text(entry.reference), timestamp(entry.updatedAt ?? entry.reviewedAt) ?? now, entry,
@@ -545,7 +545,7 @@ export async function syncCashbackRelationalState(client: any, state: Row): Prom
         timestamp(payment.reversedAt) ?? now,
         { paymentId: payment.id, reason: payment.reversalReason, reversedBy: payment.reversedBy },
       ]);
-      if (amount(payment.payoutDebtSettled) > 0) walletRows.push([
+      if (Number(payment.payoutDebtSettled ?? 0) > 0) walletRows.push([
         `payment_debt_recovery_${payment.id}`, merchant.id, "debt_recovery", "out",
         amount(payment.payoutDebtSettled), currency, "settled",
         text(payment.reference), timestamp(payment.at ?? payment.done) ?? now, payment,

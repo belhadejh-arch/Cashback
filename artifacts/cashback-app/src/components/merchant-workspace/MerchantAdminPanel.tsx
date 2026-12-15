@@ -116,7 +116,7 @@ const normalizeCountry = (v:unknown):'Algeria'|'Libya'|'' => {
 };
 
 export function MerchantAdminPanel({state,merchants,lang,onRefresh}:MerchantAdminPanelProps) {
-  const t = {
+  const t:Record<string,string> = {
     ...copy[lang],
     commissionHint:lang==='ar'
       ?'تُطبق النسب على الفواتير المقبولة لاحقاً. مكافآت الزبائن وعمولات التطبيق مستقلة، بينما تتجمع الشحنات وعائدات QR في محفظة التاجر نفسها.'

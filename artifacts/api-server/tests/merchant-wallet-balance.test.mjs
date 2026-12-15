@@ -13,6 +13,7 @@ const {
   creditMerchantWallet,
   debitMerchantWallet,
   getMerchantWalletBalance,
+  migrateMerchantWalletBalances,
   setMerchantWalletBalance,
   settleMerchantCommissionObligations,
 } = await import(`data:text/javascript;base64,${Buffer.from(result.outputFiles[0].text).toString("base64")}`);
@@ -25,6 +26,18 @@ test("legacy funded and QR balances migrate once into one wallet", () => {
   assert.equal(merchant.topupBalance, 0);
   assert.equal(merchant.payoutBalance, 0);
   assert.equal(getMerchantWalletBalance(merchant), 99.1);
+});
+
+test("state normalization merges existing balances idempotently", () => {
+  const merchants = [
+    { id: "legacy", topupBalance: 97.6, payoutBalance: 1.5 },
+    { id: "already-unified", walletBalance: 8.25, topupBalance: 100, payoutBalance: 50 },
+  ];
+  migrateMerchantWalletBalances(merchants);
+  assert.deepEqual(merchants.map((merchant) => merchant.walletBalance), [99.1, 8.25]);
+  assert.deepEqual(merchants.map((merchant) => [merchant.topupBalance, merchant.payoutBalance]), [[0, 0], [0, 0]]);
+  migrateMerchantWalletBalances(merchants);
+  assert.deepEqual(merchants.map((merchant) => merchant.walletBalance), [99.1, 8.25]);
 });
 
 test("new credits repay reversal debt once before increasing the spendable wallet", () => {

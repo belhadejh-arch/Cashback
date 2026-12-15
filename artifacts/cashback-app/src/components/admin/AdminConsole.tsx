@@ -66,11 +66,11 @@ const countryName=(country:unknown,lang:Lang)=>{
 export function AdminConsole(props:Props) {
   const {merchants,claims,state,t,lang,onRefresh}=props;
   const isCountryAdmin=props.isCountryAdmin===true;
-  const tx={...copy[lang],
+  const tx:Record<string,string>={...copy[lang],
     funded:lang==='ar'?'رصيد محفظة التاجر':lang==='fr'?'Solde du portefeuille commerçant':'Merchant wallet balance',
     separate:lang==='ar'?'محافظ التجار موحدة؛ وتبقى إجماليات الحركات مفصولة حسب المصدر والعملة.':lang==='fr'?'Les portefeuilles commerçants sont unifiés ; les totaux restent distincts par source et devise.':'Merchant wallets are unified; transaction totals remain separated by source and currency.',
   };
-  const labels={...overviewCopy[lang],
+  const labels:Record<string,string>={...overviewCopy[lang],
     merchantPayoutBalance:lang==='ar'?'رصيد محفظة التاجر':lang==='fr'?'Solde du portefeuille commerçant':'Merchant wallet balance',
   };
   const rtl=lang==='ar',client=useQueryClient();

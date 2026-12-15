@@ -31,6 +31,14 @@ export function setMerchantWalletBalance(
   return walletBalance;
 }
 
+export function migrateMerchantWalletBalances(merchants: unknown[]): void {
+  for (const merchant of merchants) {
+    if (!merchant || typeof merchant !== "object" || Array.isArray(merchant)) continue;
+    const row = merchant as Record<string, any>;
+    setMerchantWalletBalance(row, getMerchantWalletBalance(row));
+  }
+}
+
 export function creditMerchantWallet(
   merchant: Record<string, any>,
   amount: number,

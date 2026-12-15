@@ -10,12 +10,13 @@ import {
   syncCashbackInvoiceRecords,
   syncCashbackRelationalState,
 } from "./cashback-relational-sync";
-import { getMerchantWalletBalance } from "./commission-ledger";
+import { migrateMerchantWalletBalances } from "./commission-ledger";
 export {
   creditMerchantWallet,
   debitMerchantWallet,
   getMerchantWalletBalance,
   getMerchantCommissionDue,
+  migrateMerchantWalletBalances,
   setMerchantWalletBalance,
   settleMerchantCommissionObligations,
 } from "./commission-ledger";
@@ -100,12 +101,10 @@ function normalizeState(state: CashbackState): CashbackState {
   state.merchants.forEach((merchant: any) => {
     merchant.status ??= "active";
     merchant.cat ??= "shops";
-    merchant.walletBalance = getMerchantWalletBalance(merchant);
-    merchant.topupBalance = 0;
-    merchant.payoutBalance = 0;
     merchant.payoutDebt = Number(merchant.payoutDebt ?? 0);
     merchant.reservedWithdrawalBalance = Number(merchant.reservedWithdrawalBalance ?? 0);
   });
+  migrateMerchantWalletBalances(state.merchants);
   state.customers.forEach((customer: any) => {
     customer.wallet = Number(customer.wallet ?? 0);
     customer.cbm ??= {};

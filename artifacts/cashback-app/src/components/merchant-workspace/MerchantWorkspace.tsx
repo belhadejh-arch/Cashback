@@ -41,7 +41,7 @@ type Copy = Record<string, string>;
 const words: Record<Lang, Copy> = {
   en: {
     overview:'Overview', store:'Store profile', qr:'QR payments', navQr:'QR & payments', invoices:'Invoices', customers:'Customers',
-    rewards:'Cashback earned', payments:'QR payments', wallet:'Merchant wallets', topups:'Fund wallet',
+    rewards:'Cashback earned', payments:'QR payments', wallet:'Merchant wallet', topups:'Fund wallet',
     withdrawals:'Withdrawals', transfers:'Transfers', reports:'Reports', notifications:'Notifications',
     settings:'Settings', signOut:'Sign out', workspace:'MERCHANT WORKSPACE', welcome:'Your shop, at a glance',
     overviewHint:'A clear view of today’s business.', sales:'Approved invoice sales', approvedInvoices:'Approved invoices',
@@ -101,7 +101,7 @@ const words: Record<Lang, Copy> = {
   },
   fr: {
     overview:'Vue d’ensemble', store:'Profil du commerce', qr:'Paiements QR', navQr:'QR et paiements', invoices:'Factures', customers:'Clients',
-    rewards:'Cashback gagné', payments:'Paiements QR', wallet:'Portefeuilles du commerce', topups:'Alimenter le solde',
+    rewards:'Cashback gagné', payments:'Paiements QR', wallet:'Portefeuille commerçant', topups:'Alimenter le solde',
     withdrawals:'Retraits', transfers:'Virements', reports:'Rapports', notifications:'Notifications',
     settings:'Paramètres', signOut:'Se déconnecter', workspace:'ESPACE COMMERÇANT', welcome:'Votre commerce en un coup d’œil',
     overviewHint:'Une vue claire de votre activité.', sales:'Ventes des factures approuvées', approvedInvoices:'Factures approuvées',
@@ -161,7 +161,7 @@ const words: Record<Lang, Copy> = {
   },
   ar: {
     overview:'نظرة عامة', store:'ملف المتجر', qr:'مدفوعات QR', navQr:'QR والدفع', invoices:'الفواتير', customers:'الزبائن',
-    rewards:'المكافآت المكتسبة', payments:'مدفوعات QR', wallet:'محافظ التاجر', topups:'تمويل الرصيد',
+    rewards:'المكافآت المكتسبة', payments:'مدفوعات QR', wallet:'محفظة التاجر', topups:'تمويل الرصيد',
     withdrawals:'طلبات السحب', transfers:'التحويلات', reports:'التقارير', notifications:'الإشعارات',
     settings:'الإعدادات', signOut:'تسجيل الخروج', workspace:'مساحة التاجر', welcome:'متجرك في لمحة',
     overviewHint:'صورة واضحة عن نشاطك اليومي.', sales:'مبيعات الفواتير المقبولة', approvedInvoices:'الفواتير المقبولة',
